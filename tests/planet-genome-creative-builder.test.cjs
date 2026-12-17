@@ -9,6 +9,10 @@ const world={id:"creative-test-world",type:"crystal",meanTemperatureC:12,waterCo
 const state=Game.createWorld("creative-seed",world,pool.slice(0,3));
 const before=state.species.length;
 assert.throws(()=>Game.createCustomCreature(state,{description:"یک درخت گیاهی نورخوار",diet:"photosynthetic",habitat:"land"}),/گیاهی|قارچی/,"botanical forms cannot be created in the creature game");
+const plantFounder=Object.assign({},state.species[0],{form:"flora"});
+const plantOnlyState=Object.assign({},state,{species:[plantFounder]});
+assert.throws(()=>Game.createCustomCreature(plantOnlyState,{description:"یک جانور چهارپا",diet:"carnivore",habitat:"land"}),/جانوری/,"a botanical lineage cannot seed a playable custom creature");
+
 const creature=Game.createCustomCreature(state,{
  description:"یک اژدهای کریستالی بنفش با شش بال، شاخ طلایی، دم بسیار بلند و زره درخشان",
  name:"آذرخش",diet:"carnivore",habitat:"sky",scale:"colossal"
