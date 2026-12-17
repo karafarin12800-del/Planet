@@ -53,6 +53,7 @@ assert.ok(client.includes("Anatomy and silhouette requirement") && client.includ
 assert.ok(!client.includes("two open palms with individually separated fingers"), "AI prompt does not force all species into humanoid anatomy");
 assert.ok(client.includes("function createVariation") && client.includes("variationButton.hidden=false"), "players can request a fresh visual variation");
 assert.ok(client.includes("getCachedPortraitForSpecimen") && client.includes("record.source!=='ai'"), "only actual AI portraits are surfaced as generated game-card art");
+assert.ok(client.includes("portraitEligible:isPortraitEligible(species)") && client.includes("x.portraitEligible===true"), "only unlocked special animal portraits enter the collection gallery");
 assert.ok(client.includes("planet:portrait-updated") && client.includes("z-index:120000"), "portrait updates refresh the game layer and the studio remains above it");
 assert.ok(client.includes("PlanetOrganismMorphology.describe"), "AI prompts use the shared morphology classifier");
 assert.ok(client.includes("This botanical or filamentous organism belongs in the biosphere"), "non-animal species are described as biosphere organisms rather than locked animal portraits");
