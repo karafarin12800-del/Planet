@@ -24,7 +24,6 @@
    - `OPENAI_IMAGE_MODEL` = `gpt-image-2.6-sunburst`
    - `OPENAI_IMAGE_QUALITY` = `xhigh`
    - `OPENAI_IMAGE_SIZE` = `1536x1536`
-   - `OPENAI_IMAGE_COMPLEXITY` = `high`
    - `ALLOWED_ORIGINS` = `https://karafarin12800-del.github.io` (وب Worker، مبدأ WebView اندروید `https://appassets.androidplatform.net` نیز به فهرست پیش‌فرض مجاز اضافه شده است.)
 6. دوباره Deploy کن. نشانی Worker معمولاً شبیه `https://نام-کارگر.نام-حساب.workers.dev` است.
 7. در PLANET، کاتالوگ گونه‌ها را باز کن، روی **تولید تصویر هوش مصنوعی** بزن و از تنظیم سرویس، نشانی Worker و همان `PLANET_ACCESS_CODE` را وارد و ذخیره کن. کلید `OPENAI_API_KEY` را در اپ وارد نکن.
@@ -47,7 +46,7 @@ npx wrangler deploy
 
 ## امنیت و هزینه
 
-- Worker برای هر درخواست یک پرترهٔ مربع 1536×1536 با کیفیت `xhigh` و پیچیدگی `high` می‌سازد؛ مدل پیش‌فرض `gpt-image-2.6-sunburst` است. این مقادیر با متغیرهای `OPENAI_IMAGE_MODEL`، `OPENAI_IMAGE_QUALITY`، `OPENAI_IMAGE_SIZE` و `OPENAI_IMAGE_COMPLEXITY` قابل تنظیم‌اند. اندازه و کیفیت بالاتر می‌تواند زمان و هزینهٔ هر تصویر را افزایش دهد.
+- Worker برای هر درخواست یک پرترهٔ مربع 1536×1536 با کیفیت `xhigh` می‌سازد؛ مدل پیش‌فرض `gpt-image-2.6-sunburst` است. این مقادیر با متغیرهای `OPENAI_IMAGE_MODEL`، `OPENAI_IMAGE_QUALITY`، `OPENAI_IMAGE_SIZE` قابل تنظیم‌اند. اندازه و کیفیت بالاتر می‌تواند زمان و هزینهٔ هر تصویر را افزایش دهد.
 - Worker کد دسترسی را بررسی می‌کند، اندازهٔ prompt را محدود می‌کند، خطاهای provider را فیلتر می‌کند و یک محدودکنندهٔ نرخ بهترین‌تلاش در حافظهٔ هر isolate دارد.
 - محدودکنندهٔ حافظه‌ای به‌تنهایی حفاظت سراسری تضمین‌شده نیست. قبل از استفادهٔ عمومی، در Cloudflare یک **Rate Limiting Rule** لبه‌ای برای مسیر Worker فعال کن، سقف هزینهٔ API بگذار و کلید را در صورت افشا rotate کن.
 - اگر برنامه برای عموم منتشر شود، کد دسترسیِ ذخیره‌شده در مرورگر یک کنترل ساده است و جایگزین احراز هویت کاربر/سهمیه‌بندی سمت سرور نیست.
