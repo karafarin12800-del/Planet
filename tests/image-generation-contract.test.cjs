@@ -18,7 +18,7 @@ assert.ok(html.includes('<script src="./procedural-organism-3d.js"></script>\n<s
 assert.ok(client.includes("getSpeciesSnapshot"), "image prompt uses the simulator's current species catalog");
 assert.ok(client.includes("Digital genome length:"), "prompt includes sequence provenance");
 assert.ok(client.includes("Environment from the simulation:"), "prompt includes simulated habitat and time");
-assert.ok(client.includes("not a preloaded species picture"), "image request asks for newly generated pixels");
+assert.ok(client.includes("stock species photo, preset creature template"), "image request asks for newly generated pixels");
 assert.ok(client.includes("fetch(url.toString()"), "image generation calls the configured backend");
 assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is embedded in the client module");
 assert.ok(worker.includes("https://api.openai.com/v1/images/generations"), "worker calls the image-generation API");
@@ -32,7 +32,7 @@ assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engi
 assert.ok(workflow.includes("node --check planet-image-generation.js"), "CI validates image client syntax");
 assert.ok(workflow.includes("node tests/image-generation-contract.test.cjs"), "CI runs this integration contract test");
 assert.ok(sw.includes("planet-image-generation.js") && sw.includes("planet-organism-morphology.js"), "PWA app-shell cache contains the runtime client and morphology rules");
-assert.ok(sw.includes("planet-pwa-v44-distinct-genome-bodyplans"), "service-worker cache version refreshes organism morphology and portrait output");
+assert.ok(sw.includes("planet-pwa-v45-premium-game-portraits"), "service-worker cache version refreshes organism morphology and portrait output");
 assert.ok(sw.includes("./genome-evidence.html"), "PWA app-shell cache contains the genome evidence report");
 assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon-specific mesh template selected"),
   "3D model generation uses runtime procedural geometry without taxon-specific templates");
@@ -68,7 +68,7 @@ assert.ok(client.includes("s.traits.planetMorphology||s.traits.appearance"), "AI
 assert.ok(client.includes("family==='filamentous'") && client.includes("family==='insectoid'") && client.includes("family==='serpentine'"), "offline renderer uses separate filament, insect and serpent silhouettes");
 assert.ok(!client.includes("armY=cy-ry*.30"), "offline renderer no longer adds the same human arms and hands to every animal");
 assert.ok(client.includes("writeImageCache(hash,generated,'ai',species)"), "AI portraits store creature and planet metadata");
-assert.ok(worker.includes("body.cacheIdentity") && worker.includes('cacheMaterial = cacheIdentity + "|" + prompt'), "R2 cache identity includes both planet/genome identity and prompt text");
+assert.ok(worker.includes("body.cacheIdentity") && worker.includes('cacheMaterial = [cacheIdentity, prompt, model, size, quality, complexity].join("|")'), "R2 cache identity includes both planet/genome identity and prompt text");
 assert.ok(html.includes("window.PlanetWorldLifeAPI"), "active world exposes its live evolved species");
 assert.ok(html.includes("Model.setPlanetPurchased(state,ownedPlanetIds.has(String(planet.commercePlanetId||worldId)))"), "active world's evolution uses server-verified ownership");
 assert.ok(html.includes("planet:owned-planets-updated"), "owned planet updates accelerate the active biosphere");
