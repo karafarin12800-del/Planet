@@ -93,6 +93,6 @@ assert.ok(read("planet-commerce-ui.js").includes("if(client.hasSession())setTime
 assert.ok(client.includes("limbCount:v[1]<.16?0:v[1]<.34?2:v[1]<.62?4:v[1]<.82?6:8"), "genome modules encode five locomotion plans instead of defaulting nearly every species to four limbs");
 assert.ok(client.includes("family==='biped'") && client.includes("family==='multi-limbed'") && client.includes("family==='limbless'") && client.includes("family==='winged'||family==='draconic'"), "offline renderer has separate biped, multi-limbed, limbless and winged silhouettes");
 assert.ok(client.includes("Species-to-species diversity rule:"), "online prompt requires clearly distinct species silhouettes");
-assert.ok(client.includes("planet-portrait-v3-morphology-diversity"), "portrait cache invalidates previous repetitive images");
+assert.ok(client.includes("planet-portrait-v4-premium-game-art"), "portrait cache invalidates previous repetitive images");
 
 console.log("PLANET image-generation contract passed: online API safety, offline genome-driven generation, Android packaging, PWA cache and syntax wiring.");
