@@ -151,10 +151,34 @@ async function grantWelcome(db,userId) {
   ]);
   return !!results[0].meta.changes;
 }
+async function proxyPlanetImage(env, path, method, query, body) {
+  if (!env.IMAGE_GENERATOR || !env.PLANET_IMAGE_SERVICE_KEY) return response({error:"IMAGE_SERVICE_NOT_CONFIGURED"},503);
+  const target = new URL("https://planet-image-service.internal" + path);
+  if (query) target.search = query;
+  const headers = new Headers({"X-Planet-Image-Service-Key": String(env.PLANET_IMAGE_SERVICE_KEY)});
+  const init = {method, headers};
+  if (method === "POST") {
+    headers.set("content-type", "application/json");
+    init.body = JSON.stringify(body || {});
+  }
+  const upstream = await env.IMAGE_GENERATOR.fetch(new Request(target.toString(), init));
+  return new Response(upstream.body, {status:upstream.status, headers:upstream.headers});
+}
 async function route(req, env, url) {
   if(!env.DB) return response({error:"DATABASE_NOT_CONFIGURED"},503);
   const path=url.pathname, method=req.method;
   if(method==="GET"&&path==="/health") return response({ok:true,service:"PLANET commerce API",database:!!env.DB,bazaarConfigured:!!(env.BAZAAR_CLIENT_ID&&env.BAZAAR_CLIENT_SECRET&&env.BAZAAR_REFRESH_TOKEN&&env.BAZAAR_PACKAGE_NAME),emailConfigured:!!(env.RESEND_API_KEY&&env.VERIFY_FROM_EMAIL)});
+  if(method==="GET"&&path==="/portraits/planet"){
+    const user=await authenticate(req,env);if(!user)return response({error:"AUTH_REQUIRED"},401);
+    return proxyPlanetImage(env,"/planet-portrait","GET",url.search,"");
+  }
+  if(method==="POST"&&path==="/portraits/generate"){
+    const user=await authenticate(req,env);if(!user)return response({error:"AUTH_REQUIRED"},401);
+    const body=await jsonBody(req);
+    if(!body||typeof body!=="object"||Array.isArray(body))return response({error:"INVALID_IMAGE_REQUEST"},400);
+    if(typeof body.planetKey!=="string"||!/^[a-f0-9]{64}$/i.test(body.planetKey))return response({error:"INVALID_PLANET_IDENTITY"},400);
+    return proxyPlanetImage(env,"/generate","POST","",body);
+  }
   if(method==="GET"&&path==="/catalog/planets") return response({version:1,count:100,planets:planets()});
   if(method==="GET"&&path==="/planets/owners"){
     const ids=String(url.searchParams.get("ids")||"").split(",").filter(x=>/^[a-zA-Z0-9_-]{1,80}$/.test(x)).slice(0,100);
