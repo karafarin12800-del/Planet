@@ -45,8 +45,9 @@
     if(!storage||!validWorld(worldId))return false;
     try{storage.setItem(key(worldId),JSON.stringify(normalize(state)));return true;}catch(e){return false;}
   }
+  function isNonCreatureForm(form,diet){return String(diet||"").toLowerCase()==="photosynthetic"||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
   function isMarketEligible(specimen){
-    if(!specimen||specimen.special!==true)return false;
+    if(!specimen||isNonCreatureForm(specimen.form,specimen.diet)||specimen.special!==true)return false;
     const size=finite(specimen.bodyLengthCm,0,0,6000),generation=finite(specimen.generation,0,0,1e9);
     return specimen.originWorldType==="earth"?(generation>=18&&size>=EARTH_MIN_MARKET_SIZE_CM):(generation>=1&&size>ALIEN_MIN_MARKET_SIZE_CM);
   }
@@ -54,6 +55,7 @@
     if(!species||!Number.isFinite(Number(species.id)))throw new Error("گونهٔ معتبر انتخاب نشده است.");
     const dna=String(species.dna||species.lineageDNA||"").toUpperCase();
     if(!dna||!/^[ACGT]+$/.test(dna))throw new Error("ژنوم موجود معتبر نیست.");
+    if(isNonCreatureForm(species.form,species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic"))throw new Error("گیاهان و موجودات رشته‌ای در کلکسیون جانوری و بازار موجودات ثبت نمی‌شوند.");
     const sourceSize=finite(species.bodyLengthCm,species.traits&&species.traits.estimatedBodyLengthCm||((species.traits&&species.traits.estimatedBodyLengthMm||0)/10),0,6000);
     if(sourceSize<=2)throw new Error("موجودات میکروسکوپی و موجودات ۲ سانتی‌متر یا کوچک‌تر وارد کلکسیون نمی‌شوند.");
     if(species.special!==true)throw new Error("گونه‌های پایه و مشترک برای همهٔ بازیکنان قابل‌فروش نیستند؛ فقط گونهٔ ویژه پس از تکامل مجاز است.");
@@ -119,5 +121,5 @@
     return {item,credits:state.credits};
   }
   function listItems(){return SHOP_ITEMS.map(x=>({...x}));}
-  return {VERSION,PREFIX,MAX_RECORDS,EARTH_MIN_MARKET_SIZE_CM,ALIEN_MIN_MARKET_SIZE_CM,SHOP_ITEMS:listItems,emptyState,normalize,key,load,save,acquire,sell,buyCreature,buyItem,specimenValue,isMarketEligible};
+  return {VERSION,PREFIX,MAX_RECORDS,EARTH_MIN_MARKET_SIZE_CM,ALIEN_MIN_MARKET_SIZE_CM,SHOP_ITEMS:listItems,emptyState,normalize,key,load,save,acquire,sell,buyCreature,buyItem,specimenValue,isMarketEligible,isNonCreatureForm};
 });
