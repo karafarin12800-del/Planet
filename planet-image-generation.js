@@ -49,7 +49,7 @@
 `;
   document.head.appendChild(style);
   const overlay=document.createElement('div'); overlay.id='planet-image-generator'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true');
-  overlay.innerHTML='<section id="planet-image-card"><header id="planet-image-head"><h2 id="planet-image-title">تولید تصویر مولد از ژنوم و محیط</h2><button id="planet-image-close" type="button">بستن ×</button></header><p id="planet-image-intro"></p><div id="planet-image-species"></div><div id="planet-image-layout"><div id="planet-image-result"><div id="planet-image-placeholder">تصویر تازهٔ تولیدشده اینجا نمایش داده می‌شود.</div><img id="planet-image-output" alt="تصویر تولیدشدهٔ جاندار در سیارهٔ ژنتیکی"><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-download" type="button" disabled>ذخیرهٔ تصویر</button></div></div><div id="planet-image-controls"><label>توصیف مورد استفاده برای تصویرسازی<textarea id="planet-image-prompt" spellcheck="false"></textarea></label><div class="planet-img-actions"><button class="planet-img-action primary" id="planet-image-generate" type="button">تولید تصویر جدید</button><button class="planet-img-action" id="planet-image-variation" type="button">تنوع تازه</button></div><div id="planet-image-status" aria-live="polite"></div><details id="planet-image-settings"><summary>تنظیم سرویس تولید تصویر</summary><p>نشانی Worker و کد دسترسی را وارد کن. کلید اصلی سرویس تولید تصویر فقط باید در Secrets سمت سرور باشد؛ آن را در این صفحه وارد نکن.</p><label>نشانی سرویس HTTPS<input id="planet-image-endpoint" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" autocomplete="url"></label><label>کد دسترسی Worker<input id="planet-image-access" type="password" placeholder="کدی که روی Worker تنظیم کرده‌ای" autocomplete="off"></label><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-save-settings" type="button">ذخیرهٔ تنظیمات روی این دستگاه</button></div><p>تولید واقعی تصویر به اینترنت و سرویس API نیاز دارد و ممکن است هزینه داشته باشد. تا وقتی سرویس تنظیم نشده باشد، تصویر مولد اجرا نمی‌شود.</p></details></div></div></section>';
+  overlay.innerHTML='<section id="planet-image-card"><header id="planet-image-head"><h2 id="planet-image-title">تولید تصویر مولد از ژنوم و محیط</h2><button id="planet-image-close" type="button">بستن ×</button></header><p id="planet-image-intro"></p><div id="planet-image-species"></div><div id="planet-image-layout"><div id="planet-image-result"><div id="planet-image-placeholder">تصویر تازهٔ تولیدشده اینجا نمایش داده می‌شود.</div><img id="planet-image-output" alt="تصویر تولیدشدهٔ جاندار در سیارهٔ ژنتیکی"><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-download" type="button" disabled>ذخیرهٔ تصویر</button></div></div><div id="planet-image-controls"><label>توصیف مورد استفاده برای تصویرسازی<textarea id="planet-image-prompt" spellcheck="false"></textarea></label><div class="planet-img-actions"><button class="planet-img-action primary" id="planet-image-generate" type="button">تولید تصویر جدید</button><button class="planet-img-action" id="planet-image-variation" type="button">تنوع تازه</button></div><div id="planet-image-status" aria-live="polite"></div><p class="planet-image-account-note">برای تولید و دریافت تصویر مشترک، با حساب PLANET وارد شو. رمز داخلی سرویس در برنامه یا دستگاه بازیکن ذخیره نمی‌شود.</p></div></div></section>';
   document.body.appendChild(overlay);
   const chooser=document.createElement('div');chooser.id='planet-organism-chooser';
   chooser.innerHTML='<section><header><h2>انتخاب موجود برای تصویر سیاره</h2><button id="planet-organism-chooser-close" class="planet-img-action" type="button">بستن ×</button></header><p class="planet-chooser-intro" id="planet-organism-chooser-intro"></p><div id="planet-organism-chooser-grid" class="planet-chooser-grid"></div></section>';
@@ -59,10 +59,10 @@
   chooser.querySelector('#planet-organism-chooser-close').addEventListener('click',()=>chooser.classList.remove('open'));
   chooser.addEventListener('click',event=>{if(event.target===chooser)chooser.classList.remove('open');});
 
-  const endpointInput=$('planet-image-endpoint'), accessInput=$('planet-image-access'), promptInput=$('planet-image-prompt');
+  const promptInput=$('planet-image-prompt');
   const statusNode=$('planet-image-status'), output=$('planet-image-output'), placeholder=$('planet-image-placeholder');
   const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), downloadButton=$('planet-image-download');
-  function loadSettings(){try{endpointInput.value=localStorage.getItem(ENDPOINT_KEY)||DEFAULT_ENDPOINT;accessInput.value=localStorage.getItem(ACCESS_KEY)||'';}catch(_){endpointInput.value=DEFAULT_ENDPOINT;}}
+  function loadSettings(){}
   function setStatus(message,error){statusNode.textContent=String(message||'');statusNode.classList.toggle('error',!!error);}
   const IMAGE_DB='planet-genome-image-cache-v2',IMAGE_STORE='images';
   function openImageDB(){return new Promise(resolve=>{if(!window.indexedDB){resolve(null);return;}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE,{keyPath:'genomeHash'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});}
@@ -78,12 +78,7 @@
     let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');
   }
   function showCachedImage(record){if(!record||!record.dataUrl)return;generated=record.dataUrl;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;setStatus(record.source==='ai'?tr('تصویر ثابت همین ژنوم از حافظهٔ دائمی بارگذاری شد.','The permanent image for this genome was loaded.'):tr('تصویر رویه‌ای ثابت این ژنوم بارگذاری شد؛ برای ارتقا به تصویر هوش مصنوعی، سرویس را تنظیم کن.','The fixed procedural image for this genome was loaded; configure the AI service to upgrade it.'));}
-  function saveSettings(){
-    const endpoint=endpointInput.value.trim().replace(/\/+$/,'');
-    if(endpoint){let u;try{u=new URL(endpoint);}catch(_){setStatus(tr('نشانی سرویس معتبر نیست.','Invalid service URL.'),true);return;}
-      if(u.protocol!=='https:'&&u.hostname!=='localhost'&&u.hostname!=='127.0.0.1'){setStatus(tr('برای امنیت، سرویس باید HTTPS باشد.','Use HTTPS for the service endpoint.'),true);return;}}
-    try{localStorage.setItem(ENDPOINT_KEY,endpoint);localStorage.setItem(ACCESS_KEY,accessInput.value.trim());setStatus(tr('تنظیمات روی همین دستگاه ذخیره شد.','Settings saved on this device.'));}catch(_){setStatus(tr('ذخیره‌سازی مرورگر در دسترس نیست.','Browser storage is unavailable.'),true);}
-  }
+  function saveSettings(){setStatus(tr('تنظیمات تصویر از نشست امن حساب PLANET دریافت می‌شود؛ ابتدا وارد حساب شو.','Image service settings come from your secure PLANET account session; sign in first.'),true);}
   function getSpecies(id,source){if(source!=='legacy'&&window.PlanetWorldLifeAPI&&typeof window.PlanetWorldLifeAPI.getSpeciesSnapshot==='function'){const found=window.PlanetWorldLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id));if(found)return found;}if(source!=='world'&&window.PlanetLifeAPI&&typeof window.PlanetLifeAPI.getSpeciesSnapshot==='function')return window.PlanetLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id))||null;return null;}
   function activePlanetContext(species){
     const api=window.PlanetWorldLifeAPI,worldState=window.PlanetWorldState;
@@ -102,21 +97,25 @@
     activePlanetKey=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
     return activePlanetKey;
   }
-  function workerBaseUrl(){
-    const raw=endpointInput.value.trim().replace(/\/+$/,'');
-    if(!raw)return '';
-    return raw.replace(/\/generate$/,'');
+  function commerceApiContext(){
+    const api=window.PlanetCommerceClient;
+    if(!api||typeof api.getApiBase!=='function'||typeof api.getToken!=='function')return null;
+    const base=String(api.getApiBase()||'').replace(/\\/+$/,''),token=String(api.getToken()||'');
+    if(!base||!token)return null;
+    try{const u=new URL(base);if(u.protocol!=='https:'&&u.hostname!=='localhost'&&u.hostname!=='127.0.0.1')return null;}catch(_){return null;}
+    return {base,token};
   }
   async function readSharedPlanetPortrait(planetKey){
-    const endpoint=workerBaseUrl(),access=accessInput.value.trim();
-    if(!endpoint||!access||!planetKey)return {status:'unavailable'};
-    const url=new URL(endpoint+'/planet-portrait');
+    const session=commerceApiContext();
+    if(!session)return {status:'unauthorized'};
+    const url=new URL(session.base+'/portraits/planet');
     url.searchParams.set('planetKey',planetKey);
-    const response=await fetch(url.toString(),{method:'GET',headers:{'X-Planet-Access-Code':access},cache:'no-store'});
+    const response=await fetch(url.toString(),{method:'GET',headers:{'Authorization':'Bearer '+session.token},cache:'no-store'});
     const data=await response.json().catch(()=>({}));
     if(response.ok&&data.status==='ready')return {status:'ready',data};
     if(response.status===202||data.status==='generating')return {status:'generating',data};
     if(response.ok&&data.status==='available')return {status:'available',data};
+    if(response.status===401)return {status:'unauthorized',data};
     if(response.status===503)return {status:'unavailable',data};
     throw new Error(data.error||('Shared portrait lookup failed: HTTP '+response.status));
   }
@@ -229,9 +228,9 @@
       const shared=await readSharedPlanetPortrait(planetKey);
       if(shared.status==='ready'){await renderSharedPortrait(shared.data,s,hash);return;}
       if(shared.status==='generating'){setStatus(tr('بازیکن دیگری تصویر این سیاره را در حال تولید دارد؛ همین‌جا تصویر مشترک را دریافت می‌کنی.','Another player is generating this planet’s portrait. You will receive that same shared image here.'));return;}
-      if(shared.status==='unavailable'){setStatus(tr('ذخیره‌سازی مشترک در دسترس نیست؛ تولید را تا اتصال امن سرویس ادامه نده.','Shared portrait storage is unavailable. Do not start a generation until the service is connected.'),true);return;}
-      if(!endpointInput.value||!accessInput.value)setStatus(tr('هنوز تصویری برای این سیاره ثبت نشده است. برای تولید مشترک باید سرویس تصویر و دسترسی امن آن تنظیم باشد.','No portrait exists for this planet yet. Configure the image service and its secure access before generating.'));
-      else setStatus(tr('این سیاره هنوز تصویر ندارد. مشخصات موجود را بررسی کن و با دکمهٔ تولید، انتخابت را برای همهٔ بازیکنان ثبت کن.','This planet has no portrait yet. Review the creature details, then generate to lock your choice for every player.'));
+      if(shared.status==='unauthorized'){setStatus(tr('برای دریافت یا ساخت تصویر مشترک، ابتدا وارد حساب کاربری PLANET شو.','Sign in to your PLANET account to retrieve or generate the shared portrait.'),true);return;}
+      if(shared.status==='unavailable'){setStatus(tr('ذخیره‌سازی مشترک در دسترس نیست؛ تولید را تا رفع مشکل سرور ادامه نده.','Shared portrait storage is unavailable. Do not start generation until the server issue is fixed.'),true);return;}
+      setStatus(tr('این سیاره هنوز تصویر ندارد. مشخصات موجود را بررسی کن و با دکمهٔ تولید، انتخابت را برای همهٔ بازیکنان ثبت کن.','This planet has no portrait yet. Review the creature details, then generate to lock your choice for every player.'));
     }catch(error){setStatus(tr('بررسی تصویر مشترک انجام نشد: ','Shared portrait lookup failed: ')+String(error&&error.message||error),true);}
   }
   function openForSpecies(id,source){
@@ -380,11 +379,10 @@
     if(busy||!selected)return;
     const species=selected,prompt=promptInput.value.trim(),variation='primary-v2';
     if(!prompt){setStatus(tr('توضیح موجود برای تصویر خالی است.','The creature description is empty.'),true);return;}
-    const endpoint=endpointInput.value.trim().replace(/\\/+$/,''),access=accessInput.value.trim();
-    if(!endpoint||!access){clearOutput();setStatus(tr('سرویس تصویر مشترک تنظیم نشده است. تنظیم امن Worker لازم است؛ رمز آن را داخل برنامه یا فایل عمومی قرار نده.','Shared image service is not configured. Set up Worker access securely; never embed its secret in the app or public files.'),true);return;}
+    const session=commerceApiContext();
+    if(!session){clearOutput();setStatus(tr('برای تولید تصویر مشترک، ابتدا وارد حساب PLANET شو.','Sign in to your PLANET account before generating a shared portrait.'),true);return;}
     const wait=Math.ceil((nextAllowedAt-Date.now())/1000);if(wait>0){setStatus(tr('برای جلوگیری از درخواست تکراری '+wait+' ثانیه صبر کن.','Please wait '+wait+' seconds before another request.'),true);return;}
-    let url;try{url=new URL(endpoint);}catch(_){setStatus(tr('نشانی سرویس معتبر نیست.','Invalid service URL.'),true);return;}
-    if(url.protocol!=='https:'&&url.hostname!=='localhost'&&url.hostname!=='127.0.0.1'){setStatus(tr('نشانی سرویس باید HTTPS باشد.','The service endpoint must use HTTPS.'),true);return;}
+    const url=new URL(session.base+'/portraits/generate');
     busy=true;nextAllowedAt=Date.now()+8000;generateButton.disabled=true;variationButton.disabled=true;generateButton.textContent=tr('در حال بررسی/تولید…','Checking / generating…');clearOutput();
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),160000);
     try{
@@ -394,7 +392,7 @@
       if(before.status==='ready'){await renderSharedPortrait(before.data,species,hash);return;}
       if(before.status==='unavailable')throw new Error('Shared image storage is unavailable.');
       if(before.status==='generating'){await waitForSharedPortrait(species,hash,planetKey,controller.signal);return;}
-      const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','X-Planet-Access-Code':access},
+      const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.token},
         body:JSON.stringify({prompt:prompt.slice(0,12000),genome:String(species.dna||'').toUpperCase(),speciesId:species.id,speciesName:String(species.name||'').slice(0,120),
           genomeLength:String(species.dna||'').length,habitat:String(species.habitat||'unknown').slice(0,32),generation:Number(species.generation)||0,
           variation:variation,portraitVersion:3,cacheIdentity:hash,planetKey:activePlanetKey,planetId:activePlanetId(species),form:String(species.form||''),diet:String(species.diet||''),special:species.special===true,bodyLengthCm:Number(species.bodyLengthCm)||0}),signal:controller.signal});
@@ -531,7 +529,7 @@
   function init(){
     loadSettings();$('planet-image-close').addEventListener('click',closeModal);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeModal();});
-    $('planet-image-save-settings').addEventListener('click',saveSettings);generateButton.addEventListener('click',generate);variationButton.hidden=true;variationButton.disabled=true;downloadButton.addEventListener('click',downloadImage);
+    generateButton.addEventListener('click',generate);variationButton.hidden=true;variationButton.disabled=true;downloadButton.addEventListener('click',downloadImage);
     const catalog=$('speciesList');if(catalog){addButtons(catalog);new MutationObserver(()=>addButtons(catalog)).observe(catalog,{childList:true,subtree:true});}
     const galleryButton=document.createElement('button');galleryButton.type='button';galleryButton.className='planet-collection-launch';galleryButton.textContent='🏆 کلکسیون تصاویر';galleryButton.addEventListener('click',showCollection);document.body.appendChild(galleryButton);
     const worldGrid=document.getElementById('pbSpeciesGrid');if(worldGrid)new MutationObserver(()=>addWorldButtons()).observe(worldGrid,{childList:true,subtree:true});
@@ -543,5 +541,5 @@
     const variation='primary-v2',prompt=buildPrompt(specimen,variation),hash=await portraitCacheHash(specimen,variation,prompt),record=await readImageCache(hash);
     if(!record||record.source!=='ai'||!record.dataUrl)return null;
     return {dataUrl:record.dataUrl,source:record.source,createdAt:Number(record.createdAt)||0};
-  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,openPlanetChooser:openPlanetChooser,planetPortraitKey:planetPortraitKey,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v2'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>{try{return!!localStorage.getItem(ENDPOINT_KEY)&&!!localStorage.getItem(ACCESS_KEY);}catch(_){return false;}},refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
+  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,openPlanetChooser:openPlanetChooser,planetPortraitKey:planetPortraitKey,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v2'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>!!commerceApiContext(),refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
 })();
