@@ -32,7 +32,7 @@ function response(payload,status=200,extraHeaders={}) {
   for(const [key,value] of Object.entries(extraHeaders||{})) if(value) headers.set(key,value);
   return new Response(JSON.stringify(payload),{status,headers});
 }
-function isNonCreatureForm(form){return /plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
+function isNonCreatureForm(form,diet){return String(diet||"").toLowerCase()==="photosynthetic"||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
 function corsFor(req,env) {
   const origin=req.headers.get("Origin");
   const allowed=String(env.ALLOWED_ORIGINS||"https://appassets.androidplatform.net,https://karafarin12800-del.github.io,https://toonplay.ir,https://www.toonplay.ir")
@@ -461,8 +461,8 @@ async function route(req, env, url) {
     return response({ok:true,specimenId:listing.specimen_id,paid:listing.price,sellerReceived:sellerNet,creatorFee:fee,feePercent:5});
   }
   if(method==="POST"&&path==="/specimens/register"){
-    const b=await jsonBody(req),clientKey=String(b?.clientKey||"").slice(0,180),planetId=String(b?.planetId||""),name=String(b?.name||"موجود دیجیتال").slice(0,100),form=String(b?.form||"").slice(0,80),dna=String(b?.dna||"").toUpperCase();
-    if(isNonCreatureForm(form))return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);
+    const b=await jsonBody(req),clientKey=String(b?.clientKey||"").slice(0,180),planetId=String(b?.planetId||""),name=String(b?.name||"موجود دیجیتال").slice(0,100),form=String(b?.form||"").slice(0,80),diet=String(b?.diet||"").slice(0,30),dna=String(b?.dna||"").toUpperCase();
+    if(isNonCreatureForm(form,diet))return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);
     const bodyLengthCm=clamp(Number(b?.bodyLengthCm)||0,0,6000),generation=clamp(Number(b?.generation)||0,0,1e9),special=b?.special===true,originWorldType=(planetId==="earth"||planetId==="system-01-p1")?"earth":"alien",rarityScore=clamp(Number(b?.rarityScore)||0,0,100);
     const marketEligible=special&&(originWorldType==="earth"?(generation>=18&&bodyLengthCm>=45):(generation>=1&&bodyLengthCm>5));
     if(!marketEligible) return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);
