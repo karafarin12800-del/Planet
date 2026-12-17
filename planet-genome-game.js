@@ -125,7 +125,7 @@
     const o=options||{},brief=String(o.description||"").trim().slice(0,1200);
     if(!brief)throw new Error("توضیح موجود را بنویس.");
     const text=brief.toLowerCase(),diet=String(o.diet||"omnivore"),habitat=String(o.habitat||"land");
-    if(diet==="photosynthetic"||/گیاه|درخت|علف|گل|قارچ|ریشه|کلونی گیاهی|\\bplant\\b|\\btree\\b|\\bflora\\b|photosynthetic|fungus|mycel/i.test(brief))throw new Error("موجودات گیاهی و قارچی در بخش بازی موجودات ساخته نمی‌شوند؛ آن‌ها در زیست‌کره و چرخهٔ حیات باقی می‌مانند.");
+    if(diet==="photosynthetic"||/گیاه|درخت|علف|گل|قارچ|ریشه|کلونی گیاهی|\bplant\b|\btree\b|\bflora\b|\bflower\b|\bvegetation\b|\balgae\b|\bmoss\b|\bfern\b|\bcactus\b|photosynthetic|fungus|mycel/i.test(brief))throw new Error("موجودات گیاهی و قارچی در بخش بازی موجودات ساخته نمی‌شوند؛ آن‌ها در زیست‌کره و چرخهٔ حیات باقی می‌مانند.");
     const parent=state.species.find(x=>!x.extinct&&x.dna&&!isNonAnimal(x))||null;
     if(!parent)throw new Error("برای ساخت جانور تازه، ابتدا باید یک گونهٔ جانوری در این سیاره وجود داشته باشد؛ گیاهان پایهٔ ساخت موجودات بازی نیستند.");
     const id=++state.serial,seed=hash32(String(state.worldSeedHash)+"|custom|"+id+"|"+brief);
