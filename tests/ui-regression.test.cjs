@@ -101,6 +101,7 @@ assert.ok(activity.includes("protected void onPause()") && activity.includes("we
 assert.ok(activity.includes("protected void onResume()") && activity.includes("webView.onResume()"), "Android resumes WebView activity work when foregrounded");
 
 // Purchased planets must be reachable directly, and token balance must not masquerade as the wallet button.
+assert.ok(!html.includes("procedural-organism-3d.js") && !html.includes("habitatShow3D") && !html.includes("habitat3DCanvas"), "3D creature generator and habitat model UI stay removed");
 assert.ok(galaxyViewer.includes('textContent="🧬 بازی ژنوم"'), "planet launcher explicitly exposes owned planets");
 assert.ok(galaxyViewer.includes('insertBefore(exploreLaunch,topActions.firstChild)'), "one game launcher is placed first in the main top navigation");
 assert.ok(!galaxyViewer.includes("planet-galaxy-explore-collection") && !galaxyViewer.includes("collectionButtonStack"), "the duplicate game launcher beside the collection button is removed");
