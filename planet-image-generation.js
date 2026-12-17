@@ -143,7 +143,7 @@
     activeVariation='primary-v2';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
     portraitCacheHash(s,activeVariation,promptInput.value).then(async hash=>{const cached=await readImageCache(hash);if(selected!==s)return;if(cached)showCachedImage(cached);}).catch(()=>{});
     if(!endpointInput.value||!accessInput.value){setStatus(tr('برای جلوگیری از تصاویر ساده و تکراری، تولید تصویر تا زمان اتصال Worker متوقف است. نشانی HTTPS و کد دسترسی را در تنظیم سرویس وارد کن.','To avoid low-detail repetitive images, generation is paused until the Worker is configured. Enter the HTTPS URL and access code in Image Service Settings.'));}
-    else setStatus(tr('سرویس آنلاین تنظیم شده؛ در صورت خطا مولد محلی جایگزین می‌شود.','Online service configured; local generation is the fallback.'));
+    else setStatus(tr('سرویس آنلاین Workers AI آمادهٔ تولید تصویر ثابت است.','Workers AI image service is ready to generate a static portrait.'));
   }
   function openForSpecimen(s){
     if(!s||!s.dna){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
@@ -154,7 +154,7 @@
     $('planet-image-intro').textContent=tr('مدل تصویر بر اساس توضیحات بازیکن، ژنوم، غذا و زیستگاه این موجود تصویر تازه می‌سازد.','The image model creates a new image from the player brief, genome, diet and habitat.');
     activeVariation='primary-v2';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
     portraitCacheHash(s,activeVariation,promptInput.value).then(async hash=>{const cached=await readImageCache(hash);if(selected!==s)return;if(cached)showCachedImage(cached);}).catch(()=>{});
-    if(!endpointInput.value||!accessInput.value)setStatus(tr('برای تولید پرترهٔ AI باید Worker را تنظیم کنی؛ پیش‌نمایش رویه‌ای به‌طور خودکار جایگزین نمی‌شود.','Configure the Worker to generate AI portraits; a procedural preview will not be substituted automatically.'));
+    if(!endpointInput.value||!accessInput.value)setStatus(tr('برای تولید پرترهٔ AI باید Worker را تنظیم کنی؛ پیش‌نمایش رویه‌ای به‌طور خودکار جایگزین نمی‌شود.','Configure the Workers AI image service; low-detail procedural previews are never saved as AI portraits.'));
     else setStatus(tr('سرویس آنلاین آمادهٔ تولید تصویر اختصاصی است.','Online image service is ready.'));
   }
   function closeModal(){
@@ -312,7 +312,7 @@
       const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','X-Planet-Access-Code':access},
         body:JSON.stringify({prompt:prompt.slice(0,12000),genome:String(selected.dna||'').toUpperCase(),speciesId:selected.id,speciesName:String(selected.name||'').slice(0,120),
           genomeLength:String(selected.dna||'').length,habitat:String(selected.habitat||'unknown').slice(0,32),generation:Number(selected.generation)||0,
-          variation:variation,portraitVersion:2,cacheIdentity:hash,planetId:String(selected.planetId||'earth')}),signal:controller.signal});
+          variation:variation,portraitVersion:2,cacheIdentity:hash,planetId:String(selected.planetId||'earth'),form:String(selected.form||''),diet:String(selected.diet||''),special:selected.special===true,bodyLengthCm:Number(selected.bodyLengthCm)||0}),signal:controller.signal});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
       const b64=data.imageBase64||(data.data&&data.data[0]&&data.data[0].b64_json)||'';if(!b64)throw new Error(tr('پاسخ سرویس تصویر نداشت.','The service response contained no image.'));
       const mime=data.mimeType==='image/webp'?'image/webp':data.mimeType==='image/jpeg'?'image/jpeg':'image/png';
