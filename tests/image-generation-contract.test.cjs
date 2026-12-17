@@ -39,7 +39,7 @@ assert.ok(setup.includes("OPENAI_API_KEY"), "setup explains server-only API cred
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
 assert.ok(client.includes("function morphologyDescription(form,a)"), "AI prompt uses descriptive anatomy rather than only abstract indices");
 for (const form of ["digital-multicellular","digital-filament","digital-photosynthetic-colony","digital-motile-form","aquatic","microbe"]) {
-  assert.ok(client.includes(form + ":"), "AI prompt defines a distinct body plan for " + form);
+  assert.ok(client.includes(form + ":") || client.includes("'" + form + "':"), "AI prompt defines a distinct body plan for " + form);
 }
 assert.ok(client.includes("function createVariation()") && client.includes("generate(variationId)"), "the variation button requests a fresh model render");
 assert.ok(client.includes("variationMode:isVariation?'variation':'canonical'"), "the client tells the Worker whether this is a variation");
