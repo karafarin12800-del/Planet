@@ -124,6 +124,8 @@
     if(!state||!Array.isArray(state.species))throw new Error("ابتدا یک جهان ژنومی بساز.");
     const o=options||{},brief=String(o.description||"").trim().slice(0,1200);
     if(!brief)throw new Error("توضیح موجود را بنویس.");
+    const text=brief.toLowerCase(),diet=String(o.diet||"omnivore"),habitat=String(o.habitat||"land");
+    if(diet==="photosynthetic"||/گیاه|درخت|علف|گل|قارچ|ریشه|کلونی گیاهی|\\bplant\\b|\\btree\\b|\\bflora\\b|photosynthetic|fungus|mycel/i.test(brief))throw new Error("موجودات گیاهی و قارچی در بخش بازی موجودات ساخته نمی‌شوند؛ آن‌ها در زیست‌کره و چرخهٔ حیات باقی می‌مانند.");
     const parent=state.species.find(x=>!x.extinct&&x.dna&&!isNonAnimal(x))||null;
     if(!parent)throw new Error("برای ساخت جانور تازه، ابتدا باید یک گونهٔ جانوری در این سیاره وجود داشته باشد؛ گیاهان پایهٔ ساخت موجودات بازی نیستند.");
     const id=++state.serial,seed=hash32(String(state.worldSeedHash)+"|custom|"+id+"|"+brief);
@@ -132,11 +134,7 @@
     const mutationRate=Math.max(.04,Math.min(.48,Number(o.mutationRate)||.22));
     for(let pass=0;pass<3;pass++)dna=Genome.mutateSyntheticGenome(dna,mutationRate,()=>randomFor(local));
     const traits=Genome.phenotypeFromDNA(dna,{ageMa:4300}),appearance=traits.appearance||{};
-    const text=brief.toLowerCase();
     const has=(...words)=>words.some(w=>text.includes(w));
-    const diet=String(o.diet||"omnivore");
-    const habitat=String(o.habitat||"land");
-    if(diet==="photosynthetic"||/گیاه|درخت|علف|گل|قارچ|ریشه|کلونی گیاهی|\bplant\b|\btree\b|\bflora\b|photosynthetic|fungus|mycel/i.test(brief))throw new Error("موجودات گیاهی و قارچی در بخش بازی موجودات ساخته نمی‌شوند؛ آن‌ها در زیست‌کره و چرخهٔ حیات باقی می‌مانند.");
     const palette=has("آبی","blue","یخی")?205:has("قرمز","red","آتشفشان")?8:has("سبز","green","گیاه")?118:has("بنفش","purple","جادویی")?278:has("طلایی","gold")?43:seed%360;
     const huge=has("غول","giant","colossal","عظیم","تایتان")||o.scale==="colossal";
     const bodyLengthCm=Math.max(8,Math.min(500000,Number(o.sizeCm)||(huge?80000:Math.max(25,Number(parent.bodyLengthCm)||80)*2.4)));
