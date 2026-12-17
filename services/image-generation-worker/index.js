@@ -114,7 +114,7 @@ export default {
         Object.assign({}, headers, { "Retry-After": String(rate.retryAfter) }));
     }
 
-    const model = String(env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare").trim();
+    const model = String(env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-flare").trim();
     const payload = {
       model: model,
       prompt: prompt,
