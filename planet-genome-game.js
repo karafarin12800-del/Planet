@@ -124,8 +124,8 @@
     if(!state||!Array.isArray(state.species))throw new Error("ابتدا یک جهان ژنومی بساز.");
     const o=options||{},brief=String(o.description||"").trim().slice(0,1200);
     if(!brief)throw new Error("توضیح موجود را بنویس.");
-    const parent=state.species.find(x=>!x.extinct&&x.dna)||null;
-    if(!parent)throw new Error("برای ساخت موجود، ابتدا ژنوم‌ها را وارد سیاره کن.");
+    const parent=state.species.find(x=>!x.extinct&&x.dna&&!isNonAnimal(x))||null;
+    if(!parent)throw new Error("برای ساخت جانور تازه، ابتدا باید یک گونهٔ جانوری در این سیاره وجود داشته باشد؛ گیاهان پایهٔ ساخت موجودات بازی نیستند.");
     const id=++state.serial,seed=hash32(String(state.worldSeedHash)+"|custom|"+id+"|"+brief);
     const local={rng:seed||1};
     let dna=parent.dna;
