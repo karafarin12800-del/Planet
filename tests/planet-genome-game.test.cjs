@@ -22,12 +22,12 @@ assert.notEqual(worldA.rng,worldB.rng,"different account+planet seeds produce di
 Game.advance(worldA,240);
 assert.ok(worldA.species.length>2&&worldA.species.length<=24,"off-world ecosystem can produce additional distinct species");
 const parents=worldA.species.slice(0,2);
-parents.forEach(parent=>{parent.traits.appearance=Object.assign({},parent.traits.appearance,{limbCount:6,segmentCount:8,wingSpan:.15,tailLength:.2});parent.form="insectoid";});
+parents.forEach(parent=>{parent.traits.appearance=Object.assign({},parent.traits.appearance,{limbCount:6,segmentCount:8,wingSpan:.15,tailLength:.2,armorCoverage:.2,hornLength:.1});parent.form="insectoid";});
 const child=Game.breed(worldA,parents[0],parents[1]);
 assert.ok(Game.validDNA(child.dna));
 assert.equal(child.generation,Math.max(parents[0].generation,parents[1].generation)+1);
 assert.ok(child.bodyLengthCm>=6&&child.bodyLengthCm<=Game.MAX_SIZE_CM);
-assert.equal(child.form,"insectoid","offspring keep the inherited insect body plan instead of becoming generic mammals");
+assert.equal(child.form,"digital-segmented-arthropod","offspring keep the inherited segmented arthropod body plan instead of becoming generic mammals");
 assert.equal(child.traits.appearance.limbCount,6,"offspring inherit the parental limb count");
 assert.equal(child.traits.appearance.segmentCount,8,"offspring inherit the parental segment plan");
 assert.throws(()=>Game.breed(worldA,Object.assign({},parents[0],{form:"flora"}),parents[1]),/گیاهی|رشته‌ای/,"botanical organisms cannot be selected as game breeding parents");
