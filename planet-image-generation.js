@@ -8,7 +8,7 @@
   const ENDPOINT_KEY='planet-image-generation-endpoint', ACCESS_KEY='planet-image-generation-access-code', DEFAULT_ENDPOINT='https://planet-image-generation-worker.zojajiali4.workers.dev/generate';
   const $=id=>document.getElementById(id), lang=()=>String(document.documentElement.lang||'fa').toLowerCase().startsWith('en');
   const tr=(fa,en)=>lang()?en:fa, clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
-  let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v2', activePlanetKey='';
+  let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v3', activePlanetKey='';
   
   const style=document.createElement('style');
   style.textContent=String.raw`
@@ -73,7 +73,7 @@
   async function listImageCache(){const db=await openImageDB();if(!db)return [];return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});}
   async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,''),identity=dna+'|'+String(species&&species.planetId||'earth')+'|'+String(species&&species.planetFingerprint||'')+'|'+String(species&&species.habitat||'')+'|'+String(species&&species.form||'')+'|'+String(species&&species.creativeBrief||'')+'|'+String(species&&species.diet||'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   async function portraitCacheHash(species,variation,prompt){
-    const base=await genomeHash(species),identity='planet-portrait-v7-shared-planet|'+base+'|'+String(variation||'primary-v2')+'|'+String(prompt||'').trim();
+    const base=await genomeHash(species),identity='planet-portrait-v8-flat-2d-natural-history|'+base+'|'+String(variation||'primary-v3')+'|'+String(prompt||'').trim();
     if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
     let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');
   }
@@ -92,7 +92,7 @@
   async function planetPortraitKey(species){
     const context=activePlanetContext(species);
     // Planet identity is intentionally independent of each player's locally evolved genome.
-    const identity='planet-portrait-slot-v2|'+context.id;
+    const identity='planet-portrait-slot-v3|'+context.id;
     if(!window.crypto||!crypto.subtle)throw new Error('Secure SHA-256 is required to identify this planet.');
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
     activePlanetKey=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -193,20 +193,20 @@
       'Imported accession linked in the app: '+s.referenceGenome.accession+'. It is handled as a proxy and not a validated direct anatomy prediction.':
       'Digital genome length: '+dna.length+' bases; GC content '+(100*((dna.match(/[GC]/g)||[]).length/Math.max(1,dna.length))).toFixed(1)+'%; eight synthetic sequence modules ('+signalList+').';
     return[
-      'Create one premium-quality, cinematic natural-history hero portrait of this original newly generated organism. Render newly synthesized image pixels; do not use a stock species photo, preset creature template, diagram, icon, collage or primitive geometric shapes.',
+      'Create one premium-quality, hand-painted 2D natural-history field-guide illustration of this original newly generated organism. This must be a flat 2D artwork, not a 3D object or render. Render newly synthesized image pixels; do not use a stock species photo, preset creature template, diagram, icon, collage or primitive geometric shapes.',
       'Organism label: '+String(s.name||('Organism '+s.id))+'. Broad digital form hint: '+formName(s.form)+'. Use it as a loose constraint, not as a stock-animal template.',
       'Player creative brief: '+String(s.creativeBrief||'No extra player brief')+'. Follow this description closely; unusual fantasy anatomy and impossible features are welcome.',
       'Food and diet design: '+String(s.diet||'unspecified')+'. Show feeding adaptations appropriate to this diet, such as beaks, jaws, filters, tendrils, photosynthetic panels or energy-absorbing organs.',
       'Planet genetic fingerprint: '+String(s.planetFingerprint||p.planetMorphology&&p.planetMorphology.fingerprint||'unavailable')+'. This fingerprint must visibly influence the creature identity; do not reuse a generic silhouette.',
       'Sequence-derived illustrative morphology constraints: '+shape+'.',
       (morphology.family==='photosynthetic-colony'||morphology.family==='filamentous' ? 'This is a non-animal organism. Show its complete biological structure, including the full colony, root system, filaments or outermost branches. Do not compare it to a mouse or add animal anatomy.' : 'Estimated in-game body length: '+Number(s.bodyLengthCm||0).toFixed(1)+' cm. Keep the scale and proportions consistent with this measurement, and show the entire organism.'),
-      'Anatomy and silhouette requirement: show the complete organism, never a close crop. Classified morphology family: '+morphology.family+'; silhouette: '+morphology.silhouette+'. '+morphology.instructions+' Every appendage and surface structure must attach naturally to the body plan; do not invent extra limbs or decorative anatomy. Static natural-history hero portrait.',
+      'Anatomy and silhouette requirement: show the complete organism, never a close crop. Classified morphology family: '+morphology.family+'; silhouette: '+morphology.silhouette+'. '+morphology.instructions+' Every appendage and surface structure must attach naturally to the body plan; do not invent extra limbs or decorative anatomy. Static 2D natural-history illustration.',
       'Species-to-species diversity rule: do not reuse a generic stock mammal silhouette, fish-shaped capsule, beetle shell or the same creature with only a different colour. Make the outer contour, body orientation, appendage count and placement, head location, locomotion and dominant feature visibly distinct according to this genome and morphology family. Never add a default four-legged torso to biped, limbless, aquatic, botanical, filamentous or insectoid organisms. If the measured body plan is not aquatic, do not make a fish; if it is not insectoid, do not make a beetle.',
       'Environment from the simulation: '+env.setting+'; simulation timeline age '+env.ageMa.toFixed(1)+' million years ('+env.stage+'); habitat='+env.habitat+'; model-estimated preferred temperature '+env.temperature+'. The organism must visibly interact with the matching environment.',
       evidence,
       'Generation '+(Number(s.generation)||0)+'. Variation identifier '+variation+'. Preserve the genome-derived body plan while allowing a genuinely different pose, view angle, surface pattern and scene staging for each variation.',
-      'Premium art direction: extraordinary but believable speculative natural-history photography, physically convincing skin, scales, chitin, membranes, glass, tissue or botanical materials as appropriate; crisp micro-texture, layered surface detail, subtle subsurface scattering, rich yet coherent colour grading, natural environmental light, soft atmospheric depth and clean professional focus.',
-      'Composition: one unmistakable hero subject in a cinematic three-quarter view; the full silhouette and every major appendage remain inside the frame with generous breathing room. Let the organism occupy roughly 60–75 percent of the image while keeping enough habitat visible to establish its world. Use a visually striking but uncluttered background, realistic ground or water contact, and strong subject/background separation.',
+      'Premium 2D art direction: an extraordinary but believable hand-painted natural-history illustration, combining refined gouache and watercolor washes with precise fine-ink anatomical linework, layered painted texture, subtle paper grain, carefully controlled 2D highlights and shadows, rich yet coherent natural colours, and crisp readable biological details. It should resemble a premium illustrated natural-history encyclopedia plate, not a photograph.',
+      'Strict medium and style lock: 2D illustration only. Absolutely no 3D render, CGI, 3D model, ray-traced scene, glossy sculpted surface, plastic toy appearance, game-engine lighting, volumetric 3D object or realistic 3D photography. Keep the subject visibly hand-painted on a flat 2D picture plane.\n      Composition: one unmistakable hero subject in a cinematic three-quarter view; the full silhouette and every major appendage remain inside the frame with generous breathing room. Let the organism occupy roughly 60–75 percent of the image while keeping enough habitat visible to establish its world. Use a visually striking but uncluttered background, realistic ground or water contact, and strong subject/background separation.',
       'No captions, labels, UI, borders, logos, watermarks, extra organisms, duplicate body parts or cropped limbs. The image must read as finished premium game concept art, not a scientific chart.',
       'Scientific honesty: the app uses a toy digital genome and an illustrative mapping. Treat the metrics as creative morphology controls, not validated biology. Do not claim a scientifically proven reconstruction or literal anatomy prediction from DNA.'
     ].join('\n\n');
@@ -223,7 +223,7 @@
     selected=s;activePlanetKey='';overlay.classList.add('open');document.documentElement.style.overflow='hidden';
     $('planet-image-title').textContent=title;
     $('planet-image-intro').textContent=intro;
-    activeVariation='primary-v2';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
+    activeVariation='primary-v3';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
     setStatus(tr('در حال بررسی حافظهٔ مشترک تصویر این سیاره…','Checking this planet’s shared portrait cache…'));
     try{
       const planetKey=await planetPortraitKey(s);
@@ -372,7 +372,7 @@
   }
   function generateOffline(hash,variation){
     if(!selected)return false;
-    const svg=generateOfflineSVG(selected,String(variation||'primary-v2')+'|'+String(hash||''));
+    const svg=generateOfflineSVG(selected,String(variation||'primary-v3')+'|'+String(hash||''));
     generated='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;
     setStatus(tr('تصویر محلی از ژنوم و محیط ساخته شد؛ این نسخهٔ پشتیبان رویه‌ای است. برای تصویر با جزئیات حرفه‌ای، سرویس تصویر هوش مصنوعی را فعال کن.','A local genome-and-habitat portrait was created; this is the procedural fallback. Enable the AI image service for a richer high-detail portrait.'));
@@ -381,7 +381,7 @@
 
   async function generate(){
     if(busy||!selected)return;
-    const species=selected,prompt=promptInput.value.trim(),variation='primary-v2';
+    const species=selected,prompt=promptInput.value.trim(),variation='primary-v3';
     if(!prompt){setStatus(tr('توضیح موجود برای تصویر خالی است.','The creature description is empty.'),true);return;}
     const session=commerceApiContext();
     if(!session){clearOutput();setStatus(tr('برای تولید تصویر مشترک، ابتدا وارد حساب PLANET شو.','Sign in to your PLANET account before generating a shared portrait.'),true);return;}
@@ -542,8 +542,8 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
   window.PlanetImageGeneration={getCachedPortraitForSpecimen:async specimen=>{
     if(!specimen||!specimen.dna||!isPortraitEligible(specimen))return null;
-    const variation='primary-v2',prompt=buildPrompt(specimen,variation),hash=await portraitCacheHash(specimen,variation,prompt),record=await readImageCache(hash);
+    const variation='primary-v3',prompt=buildPrompt(specimen,variation),hash=await portraitCacheHash(specimen,variation,prompt),record=await readImageCache(hash);
     if(!record||record.source!=='ai'||!record.dataUrl)return null;
     return {dataUrl:record.dataUrl,source:record.source,createdAt:Number(record.createdAt)||0};
-  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,openPlanetChooser:openPlanetChooser,planetPortraitKey:planetPortraitKey,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v2'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>!!commerceApiContext(),refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
+  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,openPlanetChooser:openPlanetChooser,planetPortraitKey:planetPortraitKey,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v3'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>!!commerceApiContext(),refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
 })();
