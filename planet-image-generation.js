@@ -395,7 +395,7 @@
       const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','X-Planet-Access-Code':access},
         body:JSON.stringify({prompt:prompt.slice(0,12000),genome:String(species.dna||'').toUpperCase(),speciesId:species.id,speciesName:String(species.name||'').slice(0,120),
           genomeLength:String(species.dna||'').length,habitat:String(species.habitat||'unknown').slice(0,32),generation:Number(species.generation)||0,
-          variation:variation,portraitVersion:3,cacheIdentity:hash,planetKey:planetKey,planetId:activePlanetId(species),form:String(species.form||''),diet:String(species.diet||''),special:species.special===true,bodyLengthCm:Number(species.bodyLengthCm)||0}),signal:controller.signal});
+          variation:variation,portraitVersion:3,cacheIdentity:hash,planetKey:activePlanetKey,planetId:activePlanetId(species),form:String(species.form||''),diet:String(species.diet||''),special:species.special===true,bodyLengthCm:Number(species.bodyLengthCm)||0}),signal:controller.signal});
       const data=await response.json().catch(()=>({}));
       if(response.status===202){await waitForSharedPortrait(species,hash,planetKey,controller.signal);return;}
       if(response.status===409){
