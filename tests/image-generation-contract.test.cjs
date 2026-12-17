@@ -24,7 +24,7 @@ assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is e
 assert.ok(worker.includes("https://api.openai.com/v1/images/generations"), "worker calls the image-generation API");
 assert.ok(worker.includes('env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst"'), "worker defaults to the detailed current image-generation model");
 assert.ok(worker.includes('env.OPENAI_IMAGE_QUALITY || "xhigh"') && worker.includes('env.OPENAI_IMAGE_SIZE || "1536x1536"'), "worker defaults to high-detail, high-resolution creature portraits");
-assert.ok(worker.includes('env.OPENAI_IMAGE_COMPLEXITY || "high"'), "worker enables high image complexity by default");
+assert.ok(!worker.includes("complexity: complexity"), "worker sends only documented image-generation parameters");
 assert.ok(worker.includes('"Authorization": "Bearer " + env.OPENAI_API_KEY'), "provider key is read only from server environment");
 assert.ok(worker.includes("https://appassets.androidplatform.net"), "Android WebView AssetLoader origin is allowed");
 assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engine.js procedural-organism-3d.js planet-organism-morphology.js planet-image-generation.js offline-ai.js"),
