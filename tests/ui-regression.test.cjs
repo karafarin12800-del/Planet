@@ -56,8 +56,8 @@ assert.ok(html.includes("منبع بافت روز زمین: Solar System Scope")
 assert.ok(workflow.includes("earth-daymap-4k.jpg"), "Android build includes the downscaled map");
 assert.ok(workflow.includes("Pillow"), "CI uses a reproducible image resize step");
 assert.ok(workflow.includes("resize((4096, 2048)"), "CI creates a 4K power-of-two texture");
-assert.ok(sw.includes("planet-pwa-v45-premium-game-portraits"), "PWA cache key was bumped");
-assert.ok(imageContract.includes("planet-pwa-v45-premium-game-portraits"), "existing image contract agrees with new cache version");
+assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "PWA cache key was bumped");
+assert.ok(imageContract.includes("planet-pwa-v46-unique-ai-fauna"), "existing image contract agrees with new cache version");
 
 // Performance regressions: large timeline jumps must yield to the browser between generations.
 const catchUpStart = html.indexOf("function catchUpEvolution(targetAge)");
@@ -113,6 +113,8 @@ assert.ok(galaxyViewer.includes('key.includes(":designer-test:")') && galaxyView
 
 assert.ok(galaxyViewer.includes("async function loadGenomeLeaderboard") && galaxyViewer.includes("saveGenomeScore"), "leaderboard is server-backed rather than a per-device session list");
 assert.ok(galaxyViewer.includes("id=\"pgGenomeJourney\"") && galaxyViewer.includes("مأموریت امروز"), "genome game presents a clear daily mission journey");
+assert.ok(galaxyViewer.includes('id="pgMyPlanetsBtn"') && galaxyViewer.includes('data-pg-action="open-quick-planet"'), "discovered and purchased planets have a dedicated quick-access button");
+assert.ok(galaxyViewer.includes("function isPlayableCreature(specimen)") && galaxyViewer.includes("filter(x=>isPlayableCreature(x))"), "plants and non-animal forms stay out of playable creature cards");
 assert.ok(galaxyViewer.includes("attachCachedCreaturePortrait") && galaxyViewer.includes("getCachedPortraitForSpecimen"), "AI-generated creature portraits appear directly on game cards when cached");
 assert.ok(galaxyViewer.includes("designerBaseGalaxy=galaxy") && galaxyViewer.includes("if(designerTestMode)return;"), "designer test mutations do not persist into the player's galaxy");
 assert.ok(galaxyViewer.includes('id="pgOwnedPlanetsQuick"') && galaxyViewer.includes("🪐 سیاره‌های خریداری‌شده") && galaxyViewer.includes("renderOwnedPlanetsQuick()"), "purchased planets have a dedicated list before systems and refresh on UI updates");
@@ -126,7 +128,7 @@ assert.ok(galaxyViewer.includes('id="pgWalletBtn" type="button">کیف پول'),
 assert.ok(galaxyViewer.includes('planet:bazaar-product-details'), "guest wallet receives live store price details");
 assert.ok(html.includes('id="commerceTokenPrice200"') && html.includes('id="commerceTokenPrice2000"'), "wallet shows store price rows for token packages");
 assert.ok(commerceUI.includes("onBazaarProductDetails:function(payload)"), "wallet renders localized Bazaar product prices");
-assert.ok(sw.includes("planet-pwa-v45-premium-game-portraits"), "cache is invalidated for owned planet and wallet UI fixes");
+assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "cache is invalidated for owned planet and wallet UI fixes");
 
 // Offline evolution is restored with bounded, frame-sliced catch-up and survives WebView lifecycle changes.
 const offlineEvolution = read("offline-evolution.js");
@@ -158,7 +160,7 @@ assert.ok(html.includes("actAgent(agent,s,env,neighbors,context,speciesBaseFitne
 assert.ok(!html.includes("agent.fitness=clamp(.25*calculateFitness(s,lifeAgeMa)"), "fitness calculation is not repeated for every individual in a species");
 assert.ok(!html.includes("ensureDinosaurLineages()"), "evolution does not call the removed dinosaur-seeding function");
 assert.ok(html.includes("Evolution step failed; orbital rendering continues"), "an ecology exception pauses evolution without killing the planet render loop");
-assert.ok(sw.includes("planet-pwa-v45-premium-game-portraits"), "PWA cache invalidation includes collection and commerce");
+assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "PWA cache invalidation includes collection and commerce");
 assert.ok(html.includes("planet-collection-commerce.js"), "collection commerce module is loaded");
 assert.ok(html.includes("planet-commerce-client.js"), "online API client is loaded");
 assert.ok(html.includes("planet-commerce-ui.js"), "online commerce UI is loaded");
