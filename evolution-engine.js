@@ -401,7 +401,86 @@
       line([[-0.02, 0.20], [-0.20, 0.45]], "#72dca7");
       line([[0.02, 0.20], [0.22, 0.45]], "#72dca7");
     }
-    if (/^tree$/.test(form)) {
+    if (/^digital-photosynthetic-colony$/.test(form)) {
+      // A rooted colony: several independent stems and blades, not an animal torso.
+      const stems = Math.max(3, Math.min(7, Math.round(2 + Number(a.segmentCount || 3) / 2)));
+      path([[-0.72, 0.62], [-0.35, 0.78], [0, 0.82], [0.42, 0.74], [0.76, 0.60]], dark, true);
+      for (let i = 0; i < stems; i++) {
+        const rootX = -0.58 + i * (1.16 / Math.max(1, stems - 1));
+        const lean = (rootX * 0.30) + (i % 2 ? 0.10 : -0.08);
+        const topY = -0.42 - (0.18 + Number(a.bodyHeight || 0.5) * 0.20) * (i % 3);
+        line([[rootX, 0.62], [rootX + lean * 0.45, 0.05], [rootX + lean, topY]], i % 2 ? "#79dfa7" : "#4ebd88", Math.max(lw, 1.15 * lw));
+        const blade = 0.24 + wing * 0.28;
+        for (const side of [-1, 1]) {
+          const y = topY + 0.20 + (side < 0 ? 0.08 : 0);
+          path([[rootX + lean * 0.5, y], [rootX + lean * 0.5 + side * blade, y - 0.20 - height * 0.08], [rootX + lean * 0.5 + side * blade * 0.82, y + 0.04]], side < 0 ? "#45af7d" : "#78d98f", true);
+          line([[rootX + lean * 0.5, y], [rootX + lean * 0.5 + side * blade * 0.82, y + 0.01]], "#b2f3c5", lw * 0.65);
+        }
+      }
+      if (Number(a.pattern) > 2) ellipse(0, -0.52, 0.16 * head, 0.14 * head, "#d5e88f");
+    } else if (/^digital-filament$/.test(form)) {
+      // Branched colony with connected repeating modules and no central mammal-like body.
+      const units = Math.max(4, Math.min(9, Math.round(Number(a.segmentCount || 4))));
+      const reach = 0.55 + body * 0.24;
+      const spine = [];
+      for (let i = 0; i <= units; i++) {
+        const t = i / units;
+        spine.push([-reach + 2 * reach * t, 0.18 * Math.sin(t * Math.PI * 2) - 0.10]);
+      }
+      path(spine, light, false);
+      for (let i = 0; i <= units; i++) {
+        const t = i / units, px = -reach + 2 * reach * t;
+        const py = 0.18 * Math.sin(t * Math.PI * 2) - 0.10;
+        ellipse(px, py, 0.055 + width * 0.035, 0.055 + bodyHeight * 0.025, i % 2 ? fill : light);
+        if (i > 0 && i < units) {
+          const side = i % 2 ? -1 : 1;
+          const branch = 0.25 + wing * 0.24;
+          line([[px, py], [px + side * 0.10, py - 0.22], [px + side * branch, py - 0.38 - crest * 0.10]], stroke, lw * 1.15);
+          ellipse(px + side * branch, py - 0.38 - crest * 0.10, 0.06, 0.06, light);
+        }
+      }
+      line([[-reach, -0.10], [-reach - tail * 0.28, -0.34], [-reach - tail * 0.35, -0.52]], dark);
+    } else if (/^digital-motile-form$/.test(form)) {
+      // Low intertidal crawler/glider: flattened shell, paired flexible appendages and rear propulsion.
+      path([[-0.92 * body, 0.12], [-0.70 * body, -0.22 * width], [-0.18, -0.42 * bodyHeight], [0.56 * body, -0.25 * width], [0.92 * body, 0.08], [0.64 * body, 0.34 * width], [-0.42 * body, 0.36 * width]], fill, true);
+      path([[-0.62 * body, -0.17], [-0.20, -0.32 * width], [0.50 * body, -0.18]], light, false);
+      const pairs = Math.max(1, Math.min(3, Math.round(clamp(a.limbCount, 2, 6) / 2)));
+      for (let i = 0; i < pairs; i++) {
+        const px = -0.52 + i * (0.94 / Math.max(1, pairs - 1));
+        for (const side of [-1, 1]) {
+          const span = 0.34 * limb * legSpread;
+          line([[px, side * 0.20], [px + side * 0.10, side * 0.42], [px + side * 0.22, side * span + side * 0.18]], dark, Math.max(lw, legWidth * lw));
+          path([[px + side * 0.22, side * span + side * 0.18], [px + side * 0.34, side * span + side * 0.22], [px + side * 0.29, side * span + side * 0.10]], light, true);
+        }
+      }
+      line([[-0.80 * body, 0.02], [-0.80 * body - tail * 0.30, 0.22], [-0.80 * body - tail * 0.48, 0.14]], dark, lw * 1.3);
+      for (let i = 0; i < 4; i++) line([[-0.2 + i * 0.22, -0.22], [-0.16 + i * 0.22, -0.43 - frill * 0.10]], stroke, lw * 0.7);
+      ellipse(0.72 * body, -0.02, 0.06 * head, 0.06 * head, "#f5ffff");
+    } else if (/^digital-multicellular$/.test(form)) {
+      // Differentiated alien body plan: irregular trunk, independent sensory lobe, and genotype-counted limbs.
+      const asym = clamp(a.symmetry, 0.45, 1);
+      path([[-0.86 * body, 0.02], [-0.58 * body, -0.32 * width], [-0.10, -0.40 * bodyHeight],
+        [0.42 * body, -0.24 * width], [0.78 * body, 0.02], [0.38 * body, 0.34 * width],
+        [-0.40 * body, 0.30 * width]], fill, true);
+      path([[-0.40 * body, -0.22 * width], [0.10, -0.34 * bodyHeight], [0.48 * body, -0.14]], light, false);
+      const modeledLimbs = Math.round(clamp(a.limbCount, 0, 6));
+      for (let i = 0; i < modeledLimbs; i++) {
+        const side = i % 2 ? 1 : -1;
+        const row = Math.floor(i / 2);
+        const rootX = -0.48 * body + row * 0.48 * body + (side > 0 ? 0.12 : -0.06);
+        const spread = 0.24 + 0.22 * limb * legSpread;
+        line([[rootX, side * 0.17], [rootX + side * spread * 0.55, side * 0.42], [rootX + side * spread, side * (0.48 + spread)]], dark, Math.max(lw, legWidth * lw));
+        ellipse(rootX + side * spread, side * (0.48 + spread), 0.07, 0.045, light);
+      }
+      if (tail > 0.18) line([[-0.72 * body, 0.08], [-0.98 * body - tail * 0.26, 0.22], [-1.10 * body - tail * 0.38, 0.04]], dark, lw * 1.25);
+      const sensoryX = 0.62 * body, sensoryY = -0.22 * head;
+      path([[0.38 * body, -0.16], [sensoryX, sensoryY - 0.17 * head], [0.86 * body, -0.02]], light, true);
+      ellipse(sensoryX, sensoryY, 0.10 * head, 0.12 * head, light);
+      ellipse(sensoryX + 0.02, sensoryY - 0.01, 0.035 * eye, 0.035 * eye, "#102238");
+      if (armor > 0.42) for (let i = -1; i <= 1; i++) {
+        path([[i * 0.25, -0.25], [i * 0.25 + 0.12, -0.50 - crest * 0.10], [i * 0.25 + 0.22, -0.22]], dark, true);
+      }
+    } else if (/^tree$/.test(form)) {
       path([[-0.16, 0.9], [-0.12, -0.20], [0.12, -0.20], [0.18, 0.9]], "#8f6848", true);
       ellipse(-0.25, -0.43, 0.55, 0.48, "#337f5c");
       ellipse(0.25, -0.52, 0.58, 0.51, "#368f66");
