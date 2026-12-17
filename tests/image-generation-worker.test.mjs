@@ -90,6 +90,7 @@ let modelCalls=0,lastModel="",lastForm=null,generationGate=null,ipCounter=0;
 const db=new MemoryD1();
 const env={
   PLANET_ACCESS_CODE:"test-access-code",
+  PLANET_IMAGE_SERVICE_KEY:"test-internal-key",
   DB:db,
   IMAGE_MODEL:"@cf/black-forest-labs/flux-2-dev",
   IMAGE_STEPS:"25",
@@ -177,6 +178,9 @@ const shared=await json(await worker.fetch(request("/planet-portrait?planetKey="
 assert.equal(shared.status,"ready");
 assert.equal(shared.cached,true);
 assert.equal(shared.imageBase64,generatedPng);
+const internalShared=await worker.fetch(request("/planet-portrait?planetKey="+payload.planetKey,{headers:{"X-Planet-Image-Service-Key":"test-internal-key"}}),env);
+assert.equal(internalShared.status,200,"the authenticated commerce service can use its private binding without exposing a player-facing secret");
+assert.equal((await json(internalShared)).imageBase64,generatedPng);
 const secondPlayer=await worker.fetch(request("/generate",{method:"POST",headers:authHeaders,body:JSON.stringify(payload)}),env);
 assert.equal(secondPlayer.status,200);
 assert.equal((await json(secondPlayer)).cached,true);
