@@ -124,8 +124,9 @@
     const b64=data&&data.imageBase64;if(!b64)return false;
     const mime=data.mimeType==='image/webp'?'image/webp':data.mimeType==='image/jpeg'?'image/jpeg':'image/png';
     generated='data:'+mime+';base64,'+b64;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;
-    await writeImageCache(cacheHash,generated,'ai',species);
-    const chosen=data.selectedSpecies&&data.selectedSpecies.name;
+    const chosenRecord=data.selectedSpecies||null;
+    const belongsToSelected=!!(chosenRecord&&chosenRecord.id&&species&&String(chosenRecord.id)===String(species.id));
+    if(!chosenRecord||!chosenRecord.id||belongsToSelected)await writeImageCache(cacheHash,generated,'ai',species);
     setStatus(chosen&&chosen!==String(species&&species.name||'')
       ?tr('این سیاره قبلاً موجود «'+chosen+'» را برای تصویر مشترک انتخاب کرده است؛ همین تصویر برای همهٔ بازیکنان نمایش داده می‌شود.','This planet already selected "'+chosen+'" for its shared portrait. Every player receives the same image.')
       :tr('تصویر مشترک و ثابت این سیاره بارگذاری شد؛ برای بازیکنان دیگر نیز همین تصویر استفاده می‌شود.','The fixed shared portrait for this planet is loaded and reused for all other players.'));
@@ -138,6 +139,7 @@
       const result=await readSharedPlanetPortrait(planetKey);
       if(result.status==='ready'){await renderSharedPortrait(result.data,species,cacheHash);return result.data;}
       if(result.status==='unavailable')throw new Error('Shared image storage is unavailable.');
+      if(result.status==='unauthorized')throw new Error('Sign in to PLANET again to receive the shared portrait.');
       setStatus(tr('تصویر این سیاره در حال تولید است؛ پس از آماده‌شدن همان تصویر برای شما بارگذاری می‌شود.','This planet portrait is being generated. The same image will load as soon as it is ready.'));
       await new Promise((resolve,reject)=>{const id=setTimeout(resolve,4000);if(signal)signal.addEventListener('abort',()=>{clearTimeout(id);reject(new Error('Image request was cancelled.'));},{once:true});});
     }
@@ -487,7 +489,7 @@
       addChooserMetric(stats,tr('فرم اندام','Morphology'),String(s.form||'—'));
       addChooserMetric(stats,tr('ژنوم','Genome'),String(s.dna||'').length+' bp');
       card.appendChild(stats);
-      const note=document.createElement('p');note.textContent=tr('رتبهٔ شایستگی: ','Fitness: ')+(portraitFitnessScore(s)*100).toFixed(0)+'%'+' · '+tr('تصویر این انتخاب با بقیهٔ بازیکنان مشترک خواهد بود.','This selection’s image is shared with every other player.');card.appendChild(note);
+      const note=document.createElement('p');note.textContent=tr('شاخص توانمندی ژنتیکی: ','Genome capability index: ')+(portraitFitnessScore(s)*100).toFixed(0)+'%'+' · '+tr('تصویر این انتخاب با بقیهٔ بازیکنان مشترک خواهد بود.','This selection’s image is shared with every other player.');card.appendChild(note);
       const button=document.createElement('button');button.type='button';button.textContent=tr('انتخاب این موجود و بررسی تصویر','Choose this creature and review image');
       button.addEventListener('click',()=>{chooser.classList.remove('open');openForSpecimen(s);});card.appendChild(button);chooserGrid.appendChild(card);
     });
