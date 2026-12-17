@@ -19,6 +19,7 @@ const creature=Game.createCustomCreature(state,{
 });
 assert.equal(state.species.length,before+1);
 assert.equal(creature.name,"آذرخش");
+assert.equal(creature.form,"dragon","an explicit dragon prompt must produce a draconic body plan");
 assert.equal(creature.diet,"carnivore");
 assert.equal(creature.habitat,"sky");
 assert.ok(creature.bodyLengthCm>=80000,"colossal prompt must create a giant creature");
