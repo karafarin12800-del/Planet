@@ -32,7 +32,7 @@ assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engi
 assert.ok(workflow.includes("node --check planet-image-generation.js"), "CI validates image client syntax");
 assert.ok(workflow.includes("node tests/image-generation-contract.test.cjs"), "CI runs this integration contract test");
 assert.ok(sw.includes("planet-image-generation.js") && sw.includes("planet-organism-morphology.js"), "PWA app-shell cache contains the runtime client and morphology rules");
-assert.ok(sw.includes("planet-pwa-v45-premium-game-portraits"), "service-worker cache version refreshes organism morphology and portrait output");
+assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "service-worker cache version refreshes organism morphology and portrait output");
 assert.ok(sw.includes("./genome-evidence.html"), "PWA app-shell cache contains the genome evidence report");
 assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon-specific mesh template selected"),
   "3D model generation uses runtime procedural geometry without taxon-specific templates");
@@ -59,7 +59,9 @@ assert.ok(client.includes("This botanical or filamentous organism belongs in the
 assert.ok(client.includes("function isPortraitEligible(s)"), "automatic portrait unlock has a single eligibility gate");
 assert.ok(client.includes("Number(s.bodyLengthCm||0)<=10"), "portraits remain locked at 10 cm and below until the creature grows larger than a mouse");
 assert.ok(client.includes("s.special!==true"), "only evolved special species become collectible portraits");
-assert.ok(client.includes("function scanEligibleSpecies()"), "eligible creatures are automatically scanned");
+assert.ok(client.includes("function scanEligibleSpecies()") && !client.includes("autoQueue.push(s)") && !client.includes("pumpAutoQueue()"), "image generation is user-triggered rather than automatically spamming fallback previews");
+assert.ok(client.includes("x.source==='ai'") && client.includes("seenShapes") && client.includes("visualSignature"), "gallery shows only unique AI portraits based on morphology");
+assert.ok(client.includes("function isBotanicalSpecimen"), "botanical species are excluded from AI portrait generation");
 assert.ok(client.includes("function showCollection()"), "players can browse their saved creature portrait collection");
 assert.ok(client.includes("PlanetWorldLifeAPI"), "portrait generation reads the active purchased planet's biosphere");
 assert.ok(client.includes("cacheIdentity:hash"), "image requests carry a world-specific stable cache identity");
@@ -68,7 +70,7 @@ assert.ok(client.includes("s.traits.planetMorphology||s.traits.appearance"), "AI
 assert.ok(client.includes("family==='filamentous'") && client.includes("family==='insectoid'") && client.includes("family==='serpentine'"), "offline renderer uses separate filament, insect and serpent silhouettes");
 assert.ok(!client.includes("armY=cy-ry*.30"), "offline renderer no longer adds the same human arms and hands to every animal");
 assert.ok(client.includes("writeImageCache(hash,generated,'ai',species)"), "AI portraits store creature and planet metadata");
-assert.ok(worker.includes("body.cacheIdentity") && worker.includes('cacheMaterial = [cacheIdentity, prompt, model, size, quality, complexity].join("|")'), "R2 cache identity includes both planet/genome identity and prompt text");
+assert.ok(worker.includes("body.cacheIdentity") && worker.includes('cacheMaterial = [cacheIdentity, prompt, model, size, quality].join("|")'), "R2 cache identity includes both planet/genome identity and prompt text");
 assert.ok(html.includes("window.PlanetWorldLifeAPI"), "active world exposes its live evolved species");
 assert.ok(html.includes("Model.setPlanetPurchased(state,ownedPlanetIds.has(String(planet.commercePlanetId||worldId)))"), "active world's evolution uses server-verified ownership");
 assert.ok(html.includes("planet:owned-planets-updated"), "owned planet updates accelerate the active biosphere");
