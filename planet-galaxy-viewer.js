@@ -114,9 +114,9 @@
     overlay.id="planet-galaxy-overlay";overlay.className="pg-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","بازی ژنوم و جهان‌های زنده");
     overlay.innerHTML=
       '<div class="pg-shell">'+
-        '<header class="pg-head"><div class="pg-brand"><small>PLANET / GENOME GAME</small><h2>بازی ژنوم</h2><p>سیاره‌ات را انتخاب کن، ژنوم‌ها را پرورش بده و موجودات منحصربه‌فرد بساز.</p></div><div class="pg-head-actions"><strong class="pg-wallet" id="pgWalletBadge">🪙 --</strong><button class="pg-btn" id="pgWalletBtn" type="button">کیف پول</button><button class="pg-btn" id="pgAlbumBtn" type="button">آلبوم</button><button class="pg-btn" id="pgMarketBtn" type="button">بازار</button><button class="pg-btn" id="pgDesignerTestBtn" type="button" aria-pressed="false">🧪 آزمایش طراح: خاموش</button><button class="pg-btn pg-back-label" id="pgBack" type="button">← بازگشت</button><button class="pg-btn" id="pgClose" type="button">✕ بستن</button></div></header>'+
+        '<header class="pg-head"><div class="pg-brand"><small>PLANET / GENOME GAME</small><h2>بازی ژنوم</h2><p>سیاره‌ات را انتخاب کن، ژنوم‌ها را پرورش بده و موجودات منحصربه‌فرد بساز.</p></div><div class="pg-head-actions"><strong class="pg-wallet" id="pgWalletBadge">🪙 --</strong><button class="pg-btn" id="pgWalletBtn" type="button">کیف پول</button><button class="pg-btn" id="pgMyPlanetsBtn" type="button">🪐 سیارات من</button><button class="pg-btn" id="pgAlbumBtn" type="button">آلبوم</button><button class="pg-btn" id="pgMarketBtn" type="button">بازار</button><button class="pg-btn" id="pgDesignerTestBtn" type="button" aria-pressed="false">🧪 آزمایش طراح: خاموش</button><button class="pg-btn pg-back-label" id="pgBack" type="button">← بازگشت</button><button class="pg-btn" id="pgClose" type="button">✕ بستن</button></div></header>'+
         '<main class="pg-main"><section class="pg-stage"><canvas id="pgCanvas" class="pg-canvas" aria-label="مدل سه بعدی منظومه ها و سیارات"></canvas><div class="pg-stage-label"><small id="pgSceneKicker">GALAXY VIEW / 01</small><strong id="pgSceneTitle">THE GALAXY</strong><span id="pgSceneDesc">سه منظومهٔ آغازین در نقشهٔ اکتشافی</span></div><div id="pgCanvasNote" class="pg-canvas-note">نمای سه‌بعدی؛ کشیدن برای چرخش · چرخ یا دو انگشت برای زوم</div><div class="pg-zoom"><button class="pg-btn" id="pgZoomIn" type="button" aria-label="بزرگ‌نمایی">+</button><button class="pg-btn" id="pgZoomOut" type="button" aria-label="کوچک‌نمایی">−</button></div></section>'+
-        '<aside class="pg-side"><div class="pg-side-head"><h3 id="pgSideTitle">فهرست منظومه‌ها</h3><span class="pg-kicker">NAVIGATION</span></div><div class="pg-stats" id="pgStats"></div><div class="pg-section-title"><span>🪐 سیاره‌های خریداری‌شده</span><span class="pg-kicker">MY PLANETS</span></div><div class="pg-list" id="pgOwnedPlanetsQuick"><div class="pg-empty">در حال بارگذاری سیاره‌های خریداری‌شده…</div></div><div class="pg-section-title"><span id="pgListLabel">منظومه‌های ثبت‌شده در نقشه</span><span class="pg-kicker" id="pgCountLabel">SYSTEMS</span></div><div class="pg-list" id="pgList"></div><div class="pg-detail" id="pgDetail"></div><div class="pg-notice" id="pgNotice">این صفحه از موتور داده‌ای کهکشان استفاده می‌کند. کشف و انتخاب ذخیره می‌شوند؛ زمین‌نما و شبیه‌سازی مستقل هر سیاره در این مرحله ساخته نمی‌شود.</div></aside></main>'+
+        '<aside class="pg-side"><div class="pg-side-head"><h3 id="pgSideTitle">فهرست منظومه‌ها</h3><span class="pg-kicker">NAVIGATION</span></div><div class="pg-stats" id="pgStats"></div><div class="pg-section-title"><span>🪐 سیارات من</span><span class="pg-kicker">MY WORLDS</span></div><div class="pg-list" id="pgOwnedPlanetsQuick"><div class="pg-empty">در حال بارگذاری سیاره‌های خریداری‌شده…</div></div><div class="pg-section-title"><span id="pgListLabel">منظومه‌های ثبت‌شده در نقشه</span><span class="pg-kicker" id="pgCountLabel">SYSTEMS</span></div><div class="pg-list" id="pgList"></div><div class="pg-detail" id="pgDetail"></div><div class="pg-notice" id="pgNotice">این صفحه از موتور داده‌ای کهکشان استفاده می‌کند. کشف و انتخاب ذخیره می‌شوند؛ زمین‌نما و شبیه‌سازی مستقل هر سیاره در این مرحله ساخته نمی‌شود.</div></aside></main>'+
         '<footer class="pg-foot">سیاره‌های خریداری‌شده به حساب تو تعلق دارند و قابل فروش یا انتقال نیستند. هر زیست‌کره ژنوم و مسیر تکامل اختصاصی خود را دارد.</footer>'+
       '</div>';
     doc.body.appendChild(overlay);
@@ -126,6 +126,7 @@
     const genomeIntroStyle=doc.createElement("style");genomeIntroStyle.textContent=".pg-intro{position:fixed;inset:0;z-index:100800;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 25%,#153d5b,#040b18 70%);color:#eaf7ff;font-family:Tahoma,system-ui}.pg-intro.open{display:flex}.pg-intro-card{width:min(560px,100%);border:1px solid #55c6dc66;border-radius:22px;background:linear-gradient(155deg,#102b45f5,#071321f8);padding:24px;box-shadow:0 20px 70px #000b;text-align:center}.pg-intro-emblem{font-size:48px}.pg-intro-card small{color:#82dff0}.pg-intro-card h2{font-size:23px}.pg-intro-card p{font-size:13px;line-height:2.1;color:#c4d7e9;text-align:right}.pg-intro-card button{width:100%;margin:12px 0}.pg-wallet{color:#a8f0e0;font-size:11px;border:1px solid #4fc4ae66;padding:8px;border-radius:10px;white-space:nowrap}.pg-genome-panel{border:1px solid #53b9c977;border-radius:14px;background:linear-gradient(155deg,#0d2b3d,#081a2d);padding:12px;margin-top:12px}.pg-genome-panel h4{margin:12px 0 8px;color:#d7f8ff;font-size:11px}.pg-genome-note{color:#a4bfd3;font-size:10px;line-height:1.8}.pg-genome-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pg-genome-chip{background:#102a42;border:1px solid #51758d66;border-radius:9px;padding:8px;color:#d9edff;text-align:right}.pg-genome-chip.chosen{border-color:#63ddc7;background:#15483f}.pg-genome-chip b,.pg-genome-chip small{display:block}.pg-genome-chip small{font:9px monospace;direction:ltr;margin-top:5px}.pg-genome-controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}.pg-genome-controls select{flex:1;min-width:100px;background:#071321;color:#eff8ff;border:1px solid #35516d;border-radius:8px;padding:8px;font:10px Tahoma}.pg-genome-controls label{font-size:10px}.pg-genome-controls input{width:90px}.pg-genome-progress{height:7px;background:#20384d;border-radius:9px;overflow:hidden}.pg-genome-progress i{display:block;height:100%;width:0;background:#56d3bd}.pg-genome-journey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:9px 0 12px}.pg-genome-step{display:flex;align-items:center;gap:5px;min-width:0;padding:7px 5px;border:1px solid #45617b55;border-radius:9px;background:#0b1c2e;color:#879eb5;font-size:9px;line-height:1.55}.pg-genome-step i{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:#213449;color:#a8bed2;font-style:normal;font-weight:800}.pg-genome-step.active{border-color:#d8aa5b99;color:#f2d69a;background:#342b1d}.pg-genome-step.done{border-color:#49c9a477;color:#b8f5db;background:#103b35}.pg-genome-step.done i{background:#1b795e;color:#fff}.pg-creature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}.pg-creature-card{background:#0c2035;border:1px solid #42637c66;border-radius:10px;padding:7px}.pg-creature-art{position:relative;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse,#163a52,#071525)}.pg-creature-card canvas{display:block;width:100%;height:112px;background:#0a1828;border-radius:7px}.pg-creature-card img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;object-position:center;border-radius:7px;background:#081521}.pg-creature-art-label{position:absolute;left:6px;bottom:6px;padding:4px 7px;border-radius:7px;background:#061321d9;border:1px solid #7acbd955;color:#bdefff;font-size:9px;pointer-events:none}.pg-creature-card b,.pg-creature-card small{display:block;margin:5px 0;font-size:10px}.pg-creature-card small{color:#a9c1d7}.pg-creature-card button{width:100%;white-space:normal}.pg-album-list{display:grid;gap:5px}.pg-album-item{padding:7px;border-radius:8px;background:#10243a;color:#bad3e7;font-size:10px}@media(max-width:650px){.pg-head-actions{flex-wrap:wrap;justify-content:flex-end}.pg-wallet{font-size:9px}.pg-genome-journey{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-genome-step{font-size:10px}.pg-intro-card{padding:18px}}";doc.head.appendChild(genomeIntroStyle);
     $("pgGenomeIntroContinue").addEventListener("click",continueIntoGenomeGame);
     $("pgWalletBtn").addEventListener("click",openWallet);
+    $("pgMyPlanetsBtn").addEventListener("click",()=>{const node=$("pgOwnedPlanetsQuick");if(node&&typeof node.scrollIntoView==="function")node.scrollIntoView({behavior:"smooth",block:"start"});});
     $("pgAlbumBtn").addEventListener("click",()=>openAccountSection("commerceGallerySection"));
     $("pgMarketBtn").addEventListener("click",()=>openAccountSection("commerceMarketSection"));
     $("pgDesignerTestBtn").addEventListener("click",function(){
@@ -318,6 +319,13 @@
       entry.promise=Promise.resolve().then(()=>api.getCachedPortraitForSpecimen(specimen)).then(record=>{entry.record=record||null;return entry.record;}).catch(()=>null);
       entry.promise.then(mount);
     }
+    function isPlayableCreature(specimen){
+      if(!specimen||specimen.extinct)return false;
+      const form=String(specimen.form||"").toLowerCase(),diet=String(specimen.diet||"").toLowerCase(),traits=specimen.traits||specimen.phenotype||{};
+      if(diet==="photosynthetic"||traits.photosynthetic===true||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/.test(form))return false;
+      const profile=win.PlanetOrganismMorphology&&win.PlanetOrganismMorphology.classify(specimen,traits);
+      return !(profile&&profile.nonAnimal);
+    }
     function renderGenomePanel(s){
       const daily=$("pgGenomeDaily"),status=$("pgGenomeStatus"),progress=$("pgGenomeProgress"),stats=$("pgGenomeStats"),grid=$("pgGenomeSpecies");
       if(!daily||!status)return;
@@ -332,7 +340,7 @@
       }
       const journey=$("pgGenomeJourney");
       if(journey){
-        const living=s.state&&Array.isArray(s.state.species)?s.state.species.filter(x=>!x.extinct):[];
+        const living=s.state&&Array.isArray(s.state.species)?s.state.species.filter(x=>isPlayableCreature(x)):[];
         const steps=[
           {label:"انتخاب ژنوم‌ها",done:s.selected.size>=2},
           {label:"آغاز حیات",done:!!s.started},
@@ -346,7 +354,7 @@
       loadGenomeLeaderboard(false);
       if(grid){
         grid.innerHTML="";
-        (s.state&&s.state.species||[]).filter(x=>!x.extinct).slice(-24).forEach(x=>{
+        (s.state&&s.state.species||[]).filter(x=>isPlayableCreature(x)).slice(-24).forEach(x=>{
           const card=doc.createElement("article");card.className="pg-creature-card";
           const canvas=doc.createElement("canvas");canvas.width=260;canvas.height=140;
           const ctx=canvas.getContext("2d");if(ctx&&win.PlanetEvolutionModel)win.PlanetEvolutionModel.drawOrganism(ctx,x,{traits:x.traits,angle:0},130,72,23,1,1);
@@ -366,16 +374,17 @@
           card.append(art,name,meta,actions,button);grid.append(card);attachCachedCreaturePortrait(s,x,card,art,canvas,artLabel);
         });
       }
+      if(grid&&!grid.children.length){const empty=doc.createElement("p");empty.className="pg-empty";empty.textContent="هنوز موجود جانوریِ قابل‌بازی در این سیاره شکل نگرفته است؛ گیاهان و موجودات رشته‌ای فقط در زیست‌کره باقی می‌مانند.";grid.appendChild(empty);}
       const a=$("pgBreedParentA"),b=$("pgBreedParentB");
       if(a&&b&&s.state){
-        const opts=s.state.species.filter(x=>x.dna).map(x=>({id:"world:"+x.id,label:x.name+" · نسل "+x.generation}));
+        const opts=s.state.species.filter(x=>x.dna&&isPlayableCreature(x)).map(x=>({id:"world:"+x.id,label:x.name+" · نسل "+x.generation}));
         const apiPlanetId="planet-"+String(s.planet.commercePlanetId||"").slice(-3);
-        (s.specimens||[]).filter(x=>x.dna&&(x.worldId===s.planet.id||x.planet_id===apiPlanetId)).forEach(x=>opts.push({id:"online:"+x.id,label:x.name+" · "+x.form}));
+        (s.specimens||[]).filter(x=>x.dna&&isPlayableCreature(x)&&(x.worldId===s.planet.id||x.planet_id===apiPlanetId)).forEach(x=>opts.push({id:"online:"+x.id,label:x.name+" · "+x.form}));
         [a,b].forEach(sel=>{const old=sel.value;sel.innerHTML=opts.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.label)+'</option>').join("");if(opts.some(x=>x.id===old))sel.value=old;});
         if(!b.value&&opts.length>1)b.selectedIndex=1;
       }
       const album=$("pgGenomeAlbum");if(album){
-        album.textContent="";(s.specimens||[]).slice(0,12).forEach(x=>{const el=doc.createElement("div");el.className="pg-album-item";el.textContent=x.name+" · "+x.form+" · نسل "+x.generation;album.append(el);});
+        album.textContent="";(s.specimens||[]).filter(x=>isPlayableCreature(x)).slice(0,12).forEach(x=>{const el=doc.createElement("div");el.className="pg-album-item";el.textContent=x.name+" · "+x.form+" · نسل "+x.generation;album.append(el);});
         if(!s.specimens.length)album.textContent="هنوز موجودی ثبت نشده است.";
       }
       renderOwnedPlanetsQuick();
@@ -438,7 +447,7 @@
       },1000);
     }
     async function registerGenomeCreature(s,x){
-      if(!x||x.special!==true||x.marketEligible!==true||Number(x.bodyLengthCm)<=5){
+      if(!x||!isPlayableCreature(x)||x.special!==true||x.marketEligible!==true||Number(x.bodyLengthCm)<=5){
         showNotice("گونه‌های ساده وارد آلبوم نمی‌شوند؛ ابتدا آن را با موجود دیگری در همین سیاره ترکیب کن.");
         return;
       }
@@ -485,7 +494,7 @@
       }else if(action==="boost-creature"){
         win.PlanetGenomeGame.boostCreature(s.state,id,{factor:12});saveGenomeSession(s);renderGenomePanel(s);showNotice("موجود با تکامل جهشی بزرگ‌تر شد.");
       }else if(action==="image-creature"){
-        const x=s.state&&s.state.species.find(y=>String(y.id)===String(id));if(!x)throw new Error("موجود پیدا نشد.");
+        const x=s.state&&s.state.species.find(y=>String(y.id)===String(id));if(!x||!isPlayableCreature(x))throw new Error("فقط موجودات جانوریِ قابل‌بازی پرتره می‌گیرند؛ گیاهان در زیست‌کره باقی می‌مانند.");
         x.planetId=String(s.planet.id);win.PlanetGenomeGameCreatures=win.PlanetGenomeGameCreatures||{};win.PlanetGenomeGameCreatures[String(x.id)]=x;
         if(win.PlanetImageGeneration&&typeof win.PlanetImageGeneration.openForSpecimen==="function")win.PlanetImageGeneration.openForSpecimen(x);else throw new Error("موتور تصویر موجود در دسترس نیست.");
       }else if(action==="collect-creature"){
@@ -527,7 +536,7 @@
       const found=new Map();
       const collect=state=>{
         const species=state&&Array.isArray(state.species)?state.species:[];
-        species.filter(x=>x&&!x.extinct).forEach(x=>{
+        species.filter(x=>isPlayableCreature(x)).forEach(x=>{
           const key=String(x.id||x.name||("species-"+found.size));
           if(!found.has(key))found.set(key,x);
         });
@@ -551,11 +560,12 @@
     }
     function renderOwnedPlanetsQuick(){
       const node=$("pgOwnedPlanetsQuick");if(!node)return;
-      const owned=galaxy.systems.flatMap(system=>system.planets.map(planet=>({system,planet}))).filter(x=>x.planet.commercePlanetId&&ownedCommerceIds.has(x.planet.commercePlanetId));
-      if(!owned.length){node.innerHTML='<div class="pg-empty">هنوز سیاره‌ای نخریده‌ای. پس از خرید، سیاره در همین بخش نمایش داده می‌شود.</div>';return;}
-      node.innerHTML=owned.map(function(x){
-        const organisms=getPlanetCreatedOrganisms(x.planet),count=organisms.length;
-        return '<article class="pg-item"><div class="pg-item-top"><strong>'+escapeHtml(x.planet.name)+'</strong><span class="pg-tag">مالک تو</span></div><small>'+escapeHtml(x.system.name)+' · '+escapeHtml(x.planet.typeLabel)+' · '+(count?count.toLocaleString("fa-IR")+" موجود ساخته‌شده":"هنوز موجودی ساخته نشده")+'</small><div class="pg-item-actions"><button class="pg-btn primary" data-pg-action="open-owned-planet" data-pg-id="'+escapeHtml(x.planet.id)+'" type="button">ورود به سیاره و زیست‌کره</button>'+(count?'<button class="pg-btn" data-pg-action="show-planet-creatures" data-pg-id="'+escapeHtml(x.planet.id)+'" type="button">نمایش موجودات · '+count.toLocaleString("fa-IR")+'</button>':'')+'</div></article>';
+      const worlds=galaxy.systems.flatMap(system=>system.planets.map(planet=>({system,planet}))).filter(x=>x.planet.discovered||(x.planet.commercePlanetId&&ownedCommerceIds.has(x.planet.commercePlanetId)));
+      if(!worlds.length){node.innerHTML='<div class="pg-empty">هنوز سیاره‌ای کشف یا خریداری نکرده‌ای. سیاره‌های به‌دست‌آمده از اینجا سریع باز می‌شوند.</div>';return;}
+      node.innerHTML=worlds.map(function(x){
+        const owned=!!(x.planet.commercePlanetId&&ownedCommerceIds.has(x.planet.commercePlanetId)),active=galaxy.activePlanetId===x.planet.id;
+        const organisms=getPlanetCreatedOrganisms(x.planet),count=organisms.length,status=active?"جهان فعال":owned?"خریداری‌شده":"کشف‌شده";
+        return '<article class="pg-item"><div class="pg-item-top"><strong>'+escapeHtml(x.planet.name)+'</strong><span class="pg-tag">'+status+'</span></div><small>'+escapeHtml(x.system.name)+' · '+escapeHtml(x.planet.typeLabel)+' · '+(count?count.toLocaleString("fa-IR")+" موجود قابل‌بازی":"بدون موجود قابل‌بازی")+'</small><div class="pg-item-actions"><button class="pg-btn primary" data-pg-action="open-quick-planet" data-pg-id="'+escapeHtml(x.planet.id)+'" type="button">ورود سریع به سیاره</button>'+(owned&&count?'<button class="pg-btn" data-pg-action="show-planet-creatures" data-pg-id="'+escapeHtml(x.planet.id)+'" type="button">نمایش موجودات · '+count.toLocaleString("fa-IR")+'</button>':'')+'</div></article>';
       }).join("");
     }
     function renderUI(){
@@ -703,6 +713,7 @@
       else if(action==="discover-planet")discover(id);
       else if(action==="select-planet")select(id);
       else if(action==="test-planet"){const found=findPlanet(id);if(found&&designerTestMode){if(!found.planet.discovered)Engine.discoverPlanet(galaxy,id);select(id);showNotice("سیاره در محیط موقت طراح باز شد؛ ذخیرهٔ اصلی، خرید و مالکیت تغییر نکرد.");}}
+      else if(action==="open-quick-planet"){const found=findPlanet(id);if(found&&(found.planet.discovered||(found.planet.commercePlanetId&&ownedCommerceIds.has(found.planet.commercePlanetId)))){if(!found.planet.discovered){Engine.discoverPlanet(galaxy,id);persist();}select(id);showNotice("سیارهٔ انتخاب‌شده از فهرست سیارات من باز شد.");}else showNotice("این سیاره هنوز کشف یا خریداری نشده است.");}
       else if(action==="open-owned-planet"){const found=findPlanet(id);if(found&&found.planet.commercePlanetId&&ownedCommerceIds.has(found.planet.commercePlanetId)){if(!found.planet.discovered)Engine.discoverPlanet(galaxy,id);select(id);showNotice("سیارهٔ خریداری‌شده باز شد؛ زیست‌کره و ژنوم اختصاصی آن آماده است.");}else showNotice("مالکیت این سیاره در حساب فعلی پیدا نشد.");}
       else if(action==="show-planet-creatures"){
         const found=findPlanet(id);
