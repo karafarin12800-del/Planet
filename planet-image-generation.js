@@ -91,7 +91,8 @@
   function activePlanetId(species){return activePlanetContext(species).id;}
   async function planetPortraitKey(species){
     const context=activePlanetContext(species);
-    const identity='planet-portrait-slot-v1|'+context.id+'|'+context.fingerprint;
+    // Planet identity is intentionally independent of each player's locally evolved genome.
+    const identity='planet-portrait-slot-v2|'+context.id;
     if(!window.crypto||!crypto.subtle)throw new Error('Secure SHA-256 is required to identify this planet.');
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
     activePlanetKey=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
