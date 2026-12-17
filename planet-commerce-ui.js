@@ -76,7 +76,7 @@ async function syncSpecimens(){
   for(const specimen of state.specimens){
    if(specimen.source==="online")continue;
    if(/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(specimen.form||""))){skipped++;continue;}
-   const result=await client.registerSpecimen({clientKey:specimen.id,planetId:specimen.worldId||context.getWorldId(),name:specimen.name,form:specimen.form,dna:specimen.dna,generation:specimen.generation,fitness:specimen.fitness,bodyLengthCm:specimen.bodyLengthCm,special:specimen.special,rarityScore:specimen.rarityScore,originWorldType:specimen.originWorldType});count++;rewardTokens+=Number(result.rewardTokens||0);
+   const result=await client.registerSpecimen({clientKey:specimen.id,planetId:specimen.worldId||context.getWorldId(),name:specimen.name,form:specimen.form,diet:specimen.diet,dna:specimen.dna,generation:specimen.generation,fitness:specimen.fitness,bodyLengthCm:specimen.bodyLengthCm,special:specimen.special,rarityScore:specimen.rarityScore,originWorldType:specimen.originWorldType});count++;rewardTokens+=Number(result.rewardTokens||0);
   }
   await refresh();status(count+" نمونه همگام شد؛ "+skipped+" نمونهٔ گیاهی/رشته‌ای عمداً به کلکسیون جانوری منتقل نشد. پاداش ورود اولیه: "+rewardTokens+" توکن.");
  }catch(error){status(error.message);}
