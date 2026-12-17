@@ -26,5 +26,5 @@ assert.ok(morphology.describe(cases[5][0]).appendages.includes("exactly 4"));
 assert.ok(morphology.describe(cases[6][0]).appendages.includes("exactly 2"));
 const aquaticFamilies=cases.filter(x=>x[0].habitat==="ocean").map(x=>morphology.classify(x[0]).family);
 assert.equal(new Set(aquaticFamilies).size,5,"aquatic creatures must resolve to visibly different body plans");
-assert.notEqual(morphology.describe(cases[8][0]).silhouette,morphology.describe(cases[9][0]).silhouette,"winged and armored arthropods need different silhouettes");
+assert.notEqual(morphology.describe(cases[7][0]).silhouette,morphology.describe(cases[8][0]).silhouette,"winged and armored arthropods need different silhouettes");
 console.log("Planet organism morphology diversity tests passed.");
