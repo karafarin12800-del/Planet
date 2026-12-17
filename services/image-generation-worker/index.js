@@ -63,6 +63,13 @@ function sameSecret(a, b) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+function hasImageAccess(request, env) {
+  const internalKey = request.headers.get("X-Planet-Image-Service-Key") || "";
+  const accessCode = request.headers.get("X-Planet-Access-Code") || "";
+  const internalAllowed = Boolean(env.PLANET_IMAGE_SERVICE_KEY) && sameSecret(internalKey, String(env.PLANET_IMAGE_SERVICE_KEY));
+  const legacyAllowed = Boolean(env.PLANET_ACCESS_CODE) && sameSecret(accessCode, String(env.PLANET_ACCESS_CODE));
+  return internalAllowed || legacyAllowed;
+}
 function isNonAnimal(form, diet) {
   const value = (String(form || "") + " " + String(diet || "")).toLowerCase();
   return String(diet || "").toLowerCase() === "photosynthetic" ||
@@ -160,9 +167,10 @@ export default {
       const dimensions = getOutputDimensions(env);
       return json({
         service: "PLANET AI image generation",
-        configured: Boolean(env.AI && env.PLANET_ACCESS_CODE && env.DB),
+        configured: Boolean(env.AI && env.DB && (env.PLANET_ACCESS_CODE || env.PLANET_IMAGE_SERVICE_KEY)),
         aiBindingPresent: Boolean(env.AI),
         accessCodePresent: Boolean(env.PLANET_ACCESS_CODE),
+        internalServiceKeyPresent: Boolean(env.PLANET_IMAGE_SERVICE_KEY),
         sharedImageStoragePresent: Boolean(env.DB),
         sharedImageStorage: env.DB ? "D1" : "unavailable",
         onePortraitPerPlanet: true,
@@ -175,20 +183,18 @@ export default {
       }, 200, headers);
     }
     if (request.method === "GET" && url.pathname === "/planet-portrait") {
-      if (!env.PLANET_ACCESS_CODE) return json({ error: "The Worker needs its PLANET_ACCESS_CODE secret." }, 503, headers);
-      const accessCode = request.headers.get("X-Planet-Access-Code") || "";
-      if (!sameSecret(accessCode, String(env.PLANET_ACCESS_CODE))) return json({ error: "Access denied." }, 401, headers);
+      if (!env.PLANET_ACCESS_CODE && !env.PLANET_IMAGE_SERVICE_KEY) return json({ error: "The Worker needs its internal image service secret." }, 503, headers);
+      if (!hasImageAccess(request, env)) return json({ error: "Access denied." }, 401, headers);
       try { return await getSharedPortrait(request, env, headers); }
       catch (_) { return json({ error: "Shared portrait storage could not be read. Check the D1 binding and schema migration." }, 503, headers); }
     }
     if (request.method !== "POST" || (url.pathname !== "/" && url.pathname !== "/generate")) {
       return json({ error: "Use POST /generate, GET /planet-portrait, or GET /health." }, 405, headers);
     }
-    if (!env.AI || typeof env.AI.run !== "function" || !env.PLANET_ACCESS_CODE || !env.DB) {
+    if (!env.AI || typeof env.AI.run !== "function" || (!env.PLANET_ACCESS_CODE && !env.PLANET_IMAGE_SERVICE_KEY) || !env.DB) {
       return json({ error: "The Worker needs Workers AI (AI), PLANET_ACCESS_CODE and the shared D1 database binding (DB)." }, 503, headers);
     }
-    const accessCode = request.headers.get("X-Planet-Access-Code") || "";
-    if (!sameSecret(accessCode, String(env.PLANET_ACCESS_CODE))) return json({ error: "Access denied. Check the Worker access code in PLANET settings." }, 401, headers);
+    if (!hasImageAccess(request, env)) return json({ error: "Access denied. Sign in through the PLANET account service." }, 401, headers);
     const length = Number(request.headers.get("Content-Length") || 0);
     if (length > 24000) return json({ error: "The prompt request is too large. Shorten the image description." }, 413, headers);
 
