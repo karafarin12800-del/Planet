@@ -23,7 +23,7 @@ assert.ok(client.includes("fetch(url.toString()"), "image generation calls the c
 assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is embedded in the client module");
 assert.ok(worker.includes("env.AI.run(model"), "worker calls Cloudflare Workers AI through its binding");
 assert.ok(worker.includes('env.IMAGE_MODEL || DEFAULT_MODEL') && worker.includes('@cf/black-forest-labs/flux-2-dev'), "worker defaults to FLUX.2 Dev");
-assert.ok(worker.includes('env.IMAGE_WIDTH || "1024"') && worker.includes('env.IMAGE_HEIGHT || "1024"'), "worker uses a square 1024px portrait canvas");
+assert.ok(worker.includes('env.IMAGE_WIDTH || "360"') && worker.includes('env.IMAGE_HEIGHT || "360"'), "worker defaults to a 360px square mobile portrait and caps the output at one tile");
 assert.ok(worker.includes('env.IMAGE_STEPS || "25"') && worker.includes('env.IMAGE_GUIDANCE || "4.5"'), "worker uses quality-oriented diffusion settings");
 assert.ok(worker.includes("multipart: {") && worker.includes("contentType: contentType"), "FLUX.2 Dev receives multipart form data through the AI binding");
 assert.ok(worker.includes("https://appassets.androidplatform.net"), "Android WebView AssetLoader origin is allowed");
