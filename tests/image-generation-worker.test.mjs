@@ -10,6 +10,9 @@ const env = {
   OPENAI_API_KEY: "test-provider-key",
   PLANET_ACCESS_CODE: "test-access-code",
   OPENAI_IMAGE_MODEL: "test-image-model",
+  OPENAI_IMAGE_QUALITY: "xhigh",
+  OPENAI_IMAGE_SIZE: "1536x1536",
+  OPENAI_IMAGE_COMPLEXITY: "high",
   ORGANISM_IMAGES: {
     async get(key) {
       const value = bucket.get(key);
@@ -26,6 +29,9 @@ globalThis.fetch = async (url, options) => {
   assert.equal(options.headers.Authorization, "Bearer test-provider-key");
   const payload = JSON.parse(options.body);
   assert.equal(payload.model, "test-image-model");
+  assert.equal(payload.quality, "xhigh", "image request uses premium detail quality");
+  assert.equal(payload.size, "1536x1536", "image request uses the high-resolution square portrait canvas");
+  assert.equal(payload.complexity, "high", "image request asks for detailed visual planning");
   return new Response(JSON.stringify({ data: [{ b64_json: "aGVsbG8=" }] }), {
     status: 200, headers: { "Content-Type": "application/json" }
   });
