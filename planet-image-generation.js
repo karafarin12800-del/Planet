@@ -8,7 +8,7 @@
   const ENDPOINT_KEY='planet-image-generation-endpoint', ACCESS_KEY='planet-image-generation-access-code', DEFAULT_ENDPOINT='https://planet-image-generation-worker.zojajiali4.workers.dev/generate';
   const $=id=>document.getElementById(id), lang=()=>String(document.documentElement.lang||'fa').toLowerCase().startsWith('en');
   const tr=(fa,en)=>lang()?en:fa, clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
-  let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v2';
+  let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v2', activePlanetKey='';
   
   const style=document.createElement('style');
   style.textContent=String.raw`
@@ -30,12 +30,35 @@
 #planet-image-settings p{font-size:11px;color:#8da9c3;line-height:1.8}#planet-image-prompt{min-height:110px;max-height:210px;resize:vertical;direction:ltr;text-align:left}
 .planet-image-badge{display:inline-block;padding:4px 8px;border-radius:99px;background:#14344a;border:1px solid #8dd9f633;color:#b9edff;font-size:10px;margin:3px}
 .planet-image-row-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.planet-image-row-actions button{background:#113043;border:1px solid #58bfd344;border-radius:9px;padding:7px 9px;color:#c8f1ff;font-size:11px;cursor:pointer}.pb-portrait-lock{margin-top:8px;padding:7px 8px;border:1px solid #d6a75b55;border-radius:9px;background:#49351d55;color:#f6d99d;font-size:10px;line-height:1.7}.pb-portrait-progress{height:5px;background:#24394a;border-radius:9px;overflow:hidden;margin-top:5px}.pb-portrait-progress i{display:block;height:100%;background:linear-gradient(90deg,#b78343,#f5d38a)}.planet-collection-launch{position:fixed;z-index:120010;left:12px;top:116px;border:1px solid #7ee8e866;background:#102e43;color:#e8fbff;border-radius:12px;padding:8px 11px;font:700 11px Tahoma;box-shadow:0 5px 18px #0008}.planet-collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin-top:12px}.planet-collection-card{background:#0b2033;border:1px solid #68cdd344;border-radius:12px;padding:7px;min-width:0}.planet-collection-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.planet-collection-card b{display:block;font-size:10px;margin-top:6px;color:#e6f8ff}
+.planet-world-portrait-launch{display:block;width:calc(100% - 8px);margin:10px 4px;padding:12px;border:1px solid #65d8ed88;border-radius:12px;background:linear-gradient(110deg,#12485a,#1e3970);color:#eafaff;font:700 13px Tahoma;cursor:pointer}
+#planet-organism-chooser{position:fixed;inset:0;z-index:120050;display:none;overflow:auto;padding:14px;background:#020914ed;color:#eaf6ff;font-family:Tahoma}
+#planet-organism-chooser.open{display:block}
+#planet-organism-chooser section{max-width:900px;margin:2vh auto;background:#0b1b2d;border:1px solid #4a829d66;border-radius:18px;padding:15px}
+#planet-organism-chooser header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#planet-organism-chooser h2{font-size:17px;margin:0;color:#b9eaff}
+#planet-organism-chooser .planet-chooser-intro{font-size:11px;line-height:1.9;color:#9fc4d8}
+.planet-chooser-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.planet-chooser-card{background:#10263a;border:1px solid #65cbe344;border-radius:12px;padding:11px;min-width:0}
+.planet-chooser-card h3{font-size:13px;margin:0 0 7px;color:#e5f7ff}
+.planet-chooser-card p{font-size:10px;line-height:1.8;color:#a8c3d8;margin:5px 0}
+.planet-chooser-stats{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.planet-chooser-stats span{font-size:9px;color:#c5e7f6;background:#17364b;border:1px solid #69bdd333;border-radius:20px;padding:4px 6px}
+.planet-chooser-card button{width:100%;margin-top:7px;border:1px solid #65d8ed88;border-radius:9px;padding:9px;background:#13516a;color:#effbff;font-weight:700;font-size:11px}
+.planet-chooser-empty{padding:18px;text-align:center;color:#c5d9e8;font-size:12px;line-height:2}
 @media(max-width:700px){#planet-image-generator{padding:7px}#planet-image-card{padding:12px;border-radius:15px;max-height:96dvh}#planet-image-layout{grid-template-columns:1fr}#planet-image-result{min-height:210px}#planet-image-output{max-height:46dvh}#planet-image-head h2{font-size:15px}}
 `;
   document.head.appendChild(style);
   const overlay=document.createElement('div'); overlay.id='planet-image-generator'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true');
   overlay.innerHTML='<section id="planet-image-card"><header id="planet-image-head"><h2 id="planet-image-title">تولید تصویر مولد از ژنوم و محیط</h2><button id="planet-image-close" type="button">بستن ×</button></header><p id="planet-image-intro"></p><div id="planet-image-species"></div><div id="planet-image-layout"><div id="planet-image-result"><div id="planet-image-placeholder">تصویر تازهٔ تولیدشده اینجا نمایش داده می‌شود.</div><img id="planet-image-output" alt="تصویر تولیدشدهٔ جاندار در سیارهٔ ژنتیکی"><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-download" type="button" disabled>ذخیرهٔ تصویر</button></div></div><div id="planet-image-controls"><label>توصیف مورد استفاده برای تصویرسازی<textarea id="planet-image-prompt" spellcheck="false"></textarea></label><div class="planet-img-actions"><button class="planet-img-action primary" id="planet-image-generate" type="button">تولید تصویر جدید</button><button class="planet-img-action" id="planet-image-variation" type="button">تنوع تازه</button></div><div id="planet-image-status" aria-live="polite"></div><details id="planet-image-settings"><summary>تنظیم سرویس تولید تصویر</summary><p>نشانی Worker و کد دسترسی را وارد کن. کلید اصلی سرویس تولید تصویر فقط باید در Secrets سمت سرور باشد؛ آن را در این صفحه وارد نکن.</p><label>نشانی سرویس HTTPS<input id="planet-image-endpoint" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" autocomplete="url"></label><label>کد دسترسی Worker<input id="planet-image-access" type="password" placeholder="کدی که روی Worker تنظیم کرده‌ای" autocomplete="off"></label><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-save-settings" type="button">ذخیرهٔ تنظیمات روی این دستگاه</button></div><p>تولید واقعی تصویر به اینترنت و سرویس API نیاز دارد و ممکن است هزینه داشته باشد. تا وقتی سرویس تنظیم نشده باشد، تصویر مولد اجرا نمی‌شود.</p></details></div></div></section>';
   document.body.appendChild(overlay);
+  const chooser=document.createElement('div');chooser.id='planet-organism-chooser';
+  chooser.innerHTML='<section><header><h2>انتخاب موجود برای تصویر سیاره</h2><button id="planet-organism-chooser-close" class="planet-img-action" type="button">بستن ×</button></header><p class="planet-chooser-intro" id="planet-organism-chooser-intro"></p><div id="planet-organism-chooser-grid" class="planet-chooser-grid"></div></section>';
+  document.body.appendChild(chooser);
+  const chooserGrid=chooser.querySelector('#planet-organism-chooser-grid');
+  const chooserIntro=chooser.querySelector('#planet-organism-chooser-intro');
+  chooser.querySelector('#planet-organism-chooser-close').addEventListener('click',()=>chooser.classList.remove('open'));
+  chooser.addEventListener('click',event=>{if(event.target===chooser)chooser.classList.remove('open');});
+
   const endpointInput=$('planet-image-endpoint'), accessInput=$('planet-image-access'), promptInput=$('planet-image-prompt');
   const statusNode=$('planet-image-status'), output=$('planet-image-output'), placeholder=$('planet-image-placeholder');
   const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), downloadButton=$('planet-image-download');
@@ -62,6 +85,62 @@
     try{localStorage.setItem(ENDPOINT_KEY,endpoint);localStorage.setItem(ACCESS_KEY,accessInput.value.trim());setStatus(tr('تنظیمات روی همین دستگاه ذخیره شد.','Settings saved on this device.'));}catch(_){setStatus(tr('ذخیره‌سازی مرورگر در دسترس نیست.','Browser storage is unavailable.'),true);}
   }
   function getSpecies(id,source){if(source!=='legacy'&&window.PlanetWorldLifeAPI&&typeof window.PlanetWorldLifeAPI.getSpeciesSnapshot==='function'){const found=window.PlanetWorldLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id));if(found)return found;}if(source!=='world'&&window.PlanetLifeAPI&&typeof window.PlanetLifeAPI.getSpeciesSnapshot==='function')return window.PlanetLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id))||null;return null;}
+  function activePlanetId(species){
+    const api=window.PlanetWorldLifeAPI;
+    let active='';try{active=api&&typeof api.getActivePlanetId==='function'?String(api.getActivePlanetId()||''):'';}catch(_){}
+    return String(species&&species.planetId||active||'earth');
+  }
+  async function planetPortraitKey(species){
+    const api=window.PlanetWorldLifeAPI;
+    let fingerprint=String(species&&species.planetFingerprint||'');
+    if(!fingerprint){try{const world=api&&typeof api.getActivePlanetSnapshot==='function'?api.getActivePlanetSnapshot():null;fingerprint=String(world&&world.planetFingerprint||world&&world.fingerprint||'');}catch(_){}}
+    const identity='planet-portrait-slot-v1|'+activePlanetId(species)+'|'+fingerprint;
+    if(!window.crypto||!crypto.subtle)throw new Error('Secure SHA-256 is required to identify this planet.');
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
+    activePlanetKey=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+    return activePlanetKey;
+  }
+  function workerBaseUrl(){
+    const raw=endpointInput.value.trim().replace(/\\/+$/,'');
+    if(!raw)return '';
+    return raw.replace(/\\/generate$/,'');
+  }
+  async function readSharedPlanetPortrait(planetKey){
+    const endpoint=workerBaseUrl(),access=accessInput.value.trim();
+    if(!endpoint||!access||!planetKey)return {status:'unavailable'};
+    const url=new URL(endpoint+'/planet-portrait');
+    url.searchParams.set('planetKey',planetKey);
+    const response=await fetch(url.toString(),{method:'GET',headers:{'X-Planet-Access-Code':access},cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    if(response.ok&&data.status==='ready')return {status:'ready',data};
+    if(response.status===202||data.status==='generating')return {status:'generating',data};
+    if(response.ok&&data.status==='available')return {status:'available',data};
+    if(response.status===503)return {status:'unavailable',data};
+    throw new Error(data.error||('Shared portrait lookup failed: HTTP '+response.status));
+  }
+  async function renderSharedPortrait(data,species,cacheHash){
+    const b64=data&&data.imageBase64;if(!b64)return false;
+    const mime=data.mimeType==='image/webp'?'image/webp':data.mimeType==='image/jpeg'?'image/jpeg':'image/png';
+    generated='data:'+mime+';base64,'+b64;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;
+    await writeImageCache(cacheHash,generated,'ai',species);
+    const chosen=data.selectedSpecies&&data.selectedSpecies.name;
+    setStatus(chosen&&chosen!==String(species&&species.name||'')
+      ?tr('این سیاره قبلاً موجود «'+chosen+'» را برای تصویر مشترک انتخاب کرده است؛ همین تصویر برای همهٔ بازیکنان نمایش داده می‌شود.','This planet already selected "'+chosen+'" for its shared portrait. Every player receives the same image.')
+      :tr('تصویر مشترک و ثابت این سیاره بارگذاری شد؛ برای بازیکنان دیگر نیز همین تصویر استفاده می‌شود.','The fixed shared portrait for this planet is loaded and reused for all other players.'));
+    return true;
+  }
+  async function waitForSharedPortrait(species,cacheHash,planetKey,signal){
+    const started=Date.now();
+    while(Date.now()-started<145000){
+      if(signal&&signal.aborted)throw new Error('Image request was cancelled.');
+      const result=await readSharedPlanetPortrait(planetKey);
+      if(result.status==='ready'){await renderSharedPortrait(result.data,species,cacheHash);return result.data;}
+      if(result.status==='unavailable')throw new Error('Shared image storage is unavailable.');
+      setStatus(tr('تصویر این سیاره در حال تولید است؛ پس از آماده‌شدن همان تصویر برای شما بارگذاری می‌شود.','This planet portrait is being generated. The same image will load as soon as it is ready.'));
+      await new Promise((resolve,reject)=>{const id=setTimeout(resolve,4000);if(signal)signal.addEventListener('abort',()=>{clearTimeout(id);reject(new Error('Image request was cancelled.'));},{once:true});});
+    }
+    throw new Error('The shared portrait is still generating. Reopen this creature to check again.');
+  }
   function formName(form){
     const map={microbe:['میکروب‌مانند','microbe-like'],bacterium:['باکتری‌مانند','bacterium-like'],fish:['آبزی با فرم ماهی‌مانند','fish-like aquatic'],aquatic:['آبزی','aquatic'],amphibian:['دوزیست‌مانند','amphibian-like'],fungus:['قارچ‌مانند','fungus-like'],plant:['گیاه‌مانند','plant-like'],tree:['درخت‌مانند','tree-like'],dinosaur:['خزنده‌مانند','reptile-like'],theropod:['دوپای خزنده‌مانند','bipedal reptile-like'],sauropod:['بدن بزرگ و گردن/دم بلند','large-bodied, long-necked, long-tailed'],bird:['پرنده‌مانند','bird-like'],mammal:['پستاندارمانند','mammal-like'],humanoid:['دوپای انسان‌مانند','humanoid biped-like'],'digital-filament':['رشته‌ای و شاخه‌دار','branching filamentous organism'],'digital-photosynthetic-colony':['کلونی گیاهی نورگیر','photosynthetic botanical colony'],'digital-multicellular':['جاندار چندسلولی با فرم متغیر','variable multicellular body plan'],'digital-motile-form':['جاندار متحرک با اندام‌های متغیر','variable motile body plan'],insectoid:['بندپا/حشره‌مانند','segmented insectoid'],serpentine:['مارپیچ/مارمانند','serpentine'],dragon:['اژدهای خیالی','draconic']};
     return map[String(form||'').toLowerCase()]?.[lang()?1:0]||String(form||'unknown');
@@ -133,29 +212,32 @@
     [[tr('فرم: ','Form: '),formName(s.form)],[tr('زیستگاه: ','Habitat: '),String(s.habitat||'unknown')],[tr('ژنوم: ','Genome: '),String(s.dna||'').length+' bp']].forEach(pair=>{const el=document.createElement('span');el.className='planet-image-badge';el.textContent=pair.join('');box.appendChild(el);});
   }
   function clearOutput(){generated=null;output.removeAttribute('src');output.style.display='none';placeholder.style.display='block';placeholder.textContent=tr('هنوز تصویری تولید نشده است.','No image has been generated yet.');downloadButton.disabled=true;}
-  function openForSpecies(id,source){
-    const s=getSpecies(id,source);if(!s){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
-    if(!isPortraitEligible(s)){alert(tr('پرتره فقط برای گونهٔ جانوریِ ویژه و بزرگ‌تر از ۱۰ سانتی‌متر آزاد می‌شود.','Portraits unlock for special animal species larger than 10 cm.'));return;}
-    if(isBotanicalSpecimen(s)){alert(tr('برای موجودات گیاهی و رشته‌ای تصویر جانوری تولید نمی‌شود؛ آن‌ها در زیست‌کره باقی می‌مانند.','Botanical and filamentous organisms are kept in the biosphere and do not receive creature portraits.'));return;}
-    selected=s;overlay.classList.add('open');document.documentElement.style.overflow='hidden';
-    $('planet-image-title').textContent=tr('تولید تصویر مولد از ژنوم و محیط','Generate an AI image from genome + environment');
-    $('planet-image-intro').textContent=tr('تصویر توسط مدل مولد و بر اساس صفات محاسبه‌شده از ژنوم دیجیتال، زیستگاه و مرحلهٔ زمانی ساخته می‌شود؛ تصویر از پیش در برنامه ذخیره نشده است. نگاشت DNA این شبیه‌سازی فرضی است، نه پیش‌بینی زیستی معتبر.','The image model generates new pixels using digital-genome traits, habitat and timeline stage; no prepared image is bundled. The DNA mapping is illustrative, not validated biological prediction.');
+  async function openPortraitModal(s,title,intro){
+    if(!s||!s.dna){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
+    if(!isPortraitEligible(s)||isBotanicalSpecimen(s)){alert(tr('تصویر فقط برای گونهٔ جانوریِ ویژه و بزرگ‌تر از ۱۰ سانتی‌متر ساخته می‌شود.','Portraits are available only for unlocked special animal species larger than 10 cm.'));return;}
+    selected=s;activePlanetKey='';overlay.classList.add('open');document.documentElement.style.overflow='hidden';
+    $('planet-image-title').textContent=title;
+    $('planet-image-intro').textContent=intro;
     activeVariation='primary-v2';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
-    portraitCacheHash(s,activeVariation,promptInput.value).then(async hash=>{const cached=await readImageCache(hash);if(selected!==s)return;if(cached)showCachedImage(cached);}).catch(()=>{});
-    if(!endpointInput.value||!accessInput.value){setStatus(tr('برای جلوگیری از تصاویر ساده و تکراری، تولید تصویر تا زمان اتصال Worker متوقف است. نشانی HTTPS و کد دسترسی را در تنظیم سرویس وارد کن.','To avoid low-detail repetitive images, generation is paused until the Worker is configured. Enter the HTTPS URL and access code in Image Service Settings.'));}
-    else setStatus(tr('سرویس آنلاین Workers AI آمادهٔ تولید تصویر ثابت است.','Workers AI image service is ready to generate a static portrait.'));
+    setStatus(tr('در حال بررسی حافظهٔ مشترک تصویر این سیاره…','Checking this planet’s shared portrait cache…'));
+    try{
+      const planetKey=await planetPortraitKey(s);
+      if(selected!==s)return;
+      const hash=await portraitCacheHash(s,activeVariation,promptInput.value);
+      const shared=await readSharedPlanetPortrait(planetKey);
+      if(shared.status==='ready'){await renderSharedPortrait(shared.data,s,hash);return;}
+      if(shared.status==='generating'){setStatus(tr('بازیکن دیگری تصویر این سیاره را در حال تولید دارد؛ همین‌جا تصویر مشترک را دریافت می‌کنی.','Another player is generating this planet’s portrait. You will receive that same shared image here.'));return;}
+      if(shared.status==='unavailable'){setStatus(tr('ذخیره‌سازی مشترک در دسترس نیست؛ تولید را تا اتصال امن سرویس ادامه نده.','Shared portrait storage is unavailable. Do not start a generation until the service is connected.'),true);return;}
+      if(!endpointInput.value||!accessInput.value)setStatus(tr('هنوز تصویری برای این سیاره ثبت نشده است. برای تولید مشترک باید سرویس تصویر و دسترسی امن آن تنظیم باشد.','No portrait exists for this planet yet. Configure the image service and its secure access before generating.'));
+      else setStatus(tr('این سیاره هنوز تصویر ندارد. مشخصات موجود را بررسی کن و با دکمهٔ تولید، انتخابت را برای همهٔ بازیکنان ثبت کن.','This planet has no portrait yet. Review the creature details, then generate to lock your choice for every player.'));
+    }catch(error){setStatus(tr('بررسی تصویر مشترک انجام نشد: ','Shared portrait lookup failed: ')+String(error&&error.message||error),true);}
+  }
+  function openForSpecies(id,source){
+    const s=getSpecies(id,source);
+    return openPortraitModal(s,tr('تصویر مشترک موجود منتخب سیاره','Shared portrait of the selected planet organism'),tr('این انتخاب برای کل سیاره ثبت می‌شود. تصویر تنها یک‌بار تولید خواهد شد و همهٔ بازیکنان همان فایل را دریافت می‌کنند.','This choice is shared by the whole planet. The image is generated once and every player receives the same file.'));
   }
   function openForSpecimen(s){
-    if(!s||!s.dna){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
-    if(!isPortraitEligible(s)){alert(tr('پرتره فقط برای گونهٔ جانوریِ ویژه و بزرگ‌تر از ۱۰ سانتی‌متر آزاد می‌شود.','Portraits unlock for special animal species larger than 10 cm.'));return;}
-    if(isBotanicalSpecimen(s)){alert(tr('برای موجودات گیاهی و رشته‌ای تصویر جانوری تولید نمی‌شود؛ آن‌ها در زیست‌کره باقی می‌مانند.','Botanical and filamentous organisms are kept in the biosphere and do not receive creature portraits.'));return;}
-    selected=s;overlay.classList.add('open');document.documentElement.style.overflow='hidden';
-    $('planet-image-title').textContent=tr('ساخت تصویر اختصاصی موجود','Create a custom creature image');
-    $('planet-image-intro').textContent=tr('مدل تصویر بر اساس توضیحات بازیکن، ژنوم، غذا و زیستگاه این موجود تصویر تازه می‌سازد.','The image model creates a new image from the player brief, genome, diet and habitat.');
-    activeVariation='primary-v2';showBadges(s);promptInput.value=buildPrompt(s,activeVariation);clearOutput();loadSettings();
-    portraitCacheHash(s,activeVariation,promptInput.value).then(async hash=>{const cached=await readImageCache(hash);if(selected!==s)return;if(cached)showCachedImage(cached);}).catch(()=>{});
-    if(!endpointInput.value||!accessInput.value)setStatus(tr('برای تولید پرترهٔ AI باید Worker را تنظیم کنی؛ پیش‌نمایش رویه‌ای به‌طور خودکار جایگزین نمی‌شود.','Configure the Workers AI image service; low-detail procedural previews are never saved as AI portraits.'));
-    else setStatus(tr('سرویس آنلاین آمادهٔ تولید تصویر اختصاصی است.','Online image service is ready.'));
+    return openPortraitModal(s,tr('تصویر مشترک موجود منتخب سیاره','Shared portrait of the selected planet organism'),tr('بازیکن موجود را از روی مشخصات ژنومی و ظاهری انتخاب می‌کند؛ پس از شروع تولید، انتخاب این سیاره برای همه ثابت می‌شود.','The player chooses using genome and phenotype details. Once generation starts, this planet’s selection is fixed for everyone.'));
   }
   function closeModal(){
     overlay.classList.remove('open');document.documentElement.style.overflow='';
@@ -294,35 +376,43 @@
 
   async function generate(){
     if(busy||!selected)return;
-    const species=selected,variation=activeVariation,prompt=promptInput.value.trim(),hash=await portraitCacheHash(species,variation,prompt),cached=await readImageCache(hash);
-    const endpoint=endpointInput.value.trim().replace(/\/+$/,''),access=accessInput.value.trim();
-    if(cached&&cached.source==='ai'){showCachedImage(cached);return;}
-    if(!endpoint||!access){
-      clearOutput();
-      setStatus(tr('سرویس تصویر هوش مصنوعی تنظیم نشده است. برای تولید پرترهٔ واقعی، نشانی HTTPS و کد دسترسی Worker را در «تنظیم سرویس تولید تصویر» وارد کن. پیش‌نمایش ساده به‌عنوان تصویر نهایی ذخیره نمی‌شود.','The AI image service is not configured. Enter the HTTPS Worker URL and access code in Image Service Settings to generate a real AI portrait. A simple preview will not be saved as a final image.'),true);
-      return;
-    }
+    const species=selected,prompt=promptInput.value.trim(),variation='primary-v2';
+    if(!prompt){setStatus(tr('توضیح موجود برای تصویر خالی است.','The creature description is empty.'),true);return;}
+    const endpoint=endpointInput.value.trim().replace(/\\/+$/,''),access=accessInput.value.trim();
+    if(!endpoint||!access){clearOutput();setStatus(tr('سرویس تصویر مشترک تنظیم نشده است. تنظیم امن Worker لازم است؛ رمز آن را داخل برنامه یا فایل عمومی قرار نده.','Shared image service is not configured. Set up Worker access securely; never embed its secret in the app or public files.'),true);return;}
     const wait=Math.ceil((nextAllowedAt-Date.now())/1000);if(wait>0){setStatus(tr('برای جلوگیری از درخواست تکراری '+wait+' ثانیه صبر کن.','Please wait '+wait+' seconds before another request.'),true);return;}
     let url;try{url=new URL(endpoint);}catch(_){setStatus(tr('نشانی سرویس معتبر نیست.','Invalid service URL.'),true);return;}
     if(url.protocol!=='https:'&&url.hostname!=='localhost'&&url.hostname!=='127.0.0.1'){setStatus(tr('نشانی سرویس باید HTTPS باشد.','The service endpoint must use HTTPS.'),true);return;}
-    busy=true;nextAllowedAt=Date.now()+8000;generateButton.disabled=variationButton.disabled=true;generateButton.textContent=tr('در حال تولید…','Generating…');clearOutput();
-    setStatus(tr('درخواست به مدل مولد تصویر ارسال شد؛ ممکن است تا دو دقیقه طول بکشد.','Image request sent; generation can take up to two minutes.'));
+    busy=true;nextAllowedAt=Date.now()+8000;generateButton.disabled=true;variationButton.disabled=true;generateButton.textContent=tr('در حال بررسی/تولید…','Checking / generating…');clearOutput();
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),160000);
     try{
+      const planetKey=activePlanetKey||await planetPortraitKey(species);
+      const hash=await portraitCacheHash(species,variation,prompt);
+      const before=await readSharedPlanetPortrait(planetKey);
+      if(before.status==='ready'){await renderSharedPortrait(before.data,species,hash);return;}
+      if(before.status==='unavailable')throw new Error('Shared image storage is unavailable.');
+      if(before.status==='generating'){await waitForSharedPortrait(species,hash,planetKey,controller.signal);return;}
       const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','X-Planet-Access-Code':access},
-        body:JSON.stringify({prompt:prompt.slice(0,12000),genome:String(selected.dna||'').toUpperCase(),speciesId:selected.id,speciesName:String(selected.name||'').slice(0,120),
-          genomeLength:String(selected.dna||'').length,habitat:String(selected.habitat||'unknown').slice(0,32),generation:Number(selected.generation)||0,
-          variation:variation,portraitVersion:2,cacheIdentity:hash,planetId:String(selected.planetId||'earth'),form:String(selected.form||''),diet:String(selected.diet||''),special:selected.special===true,bodyLengthCm:Number(selected.bodyLengthCm)||0}),signal:controller.signal});
-      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
-      const b64=data.imageBase64||(data.data&&data.data[0]&&data.data[0].b64_json)||'';if(!b64)throw new Error(tr('پاسخ سرویس تصویر نداشت.','The service response contained no image.'));
-      const mime=data.mimeType==='image/webp'?'image/webp':data.mimeType==='image/jpeg'?'image/jpeg':'image/png';
-      generated='data:'+mime+';base64,'+b64;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;await writeImageCache(hash,generated,'ai',species);
-      setStatus(tr('تصویر با مدل '+(data.model||'API')+' تولید شد. این یک پیشنهاد بصری بر پایهٔ صفات دیجیتال و محیط است، نه پیش‌بینی زیستی اعتبارسنجی‌شده.','Image generated by '+(data.model||'the API')+'. It is a visual proposal based on digital traits and environment, not a validated biological prediction.'));
+        body:JSON.stringify({prompt:prompt.slice(0,12000),genome:String(species.dna||'').toUpperCase(),speciesId:species.id,speciesName:String(species.name||'').slice(0,120),
+          genomeLength:String(species.dna||'').length,habitat:String(species.habitat||'unknown').slice(0,32),generation:Number(species.generation)||0,
+          variation:variation,portraitVersion:3,cacheIdentity:hash,planetKey:planetKey,planetId:activePlanetId(species),form:String(species.form||''),diet:String(species.diet||''),special:species.special===true,bodyLengthCm:Number(species.bodyLengthCm)||0}),signal:controller.signal});
+      const data=await response.json().catch(()=>({}));
+      if(response.status===202){await waitForSharedPortrait(species,hash,planetKey,controller.signal);return;}
+      if(response.status===409){
+        const shared=await readSharedPlanetPortrait(planetKey);
+        if(shared.status==='ready'){await renderSharedPortrait(shared.data,species,hash);return;}
+        if(shared.status==='generating'){await waitForSharedPortrait(species,hash,planetKey,controller.signal);return;}
+        throw new Error(data.error||tr('این سیاره قبلاً موجود دیگری را انتخاب کرده است.','This planet has already selected another creature.'));
+      }
+      if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
+      const b64=data.imageBase64||(data.data&&data.data[0]&&data.data[0].b64_json)||'';
+      if(!b64)throw new Error(tr('پاسخ سرویس تصویر نداشت.','The service response contained no image.'));
+      await renderSharedPortrait(data,species,hash);
+      setStatus(tr('تصویر مشترک سیاره با مدل '+(data.model||'API')+' تولید و در حافظهٔ مرکزی ذخیره شد؛ بازیکنان دیگر همین تصویر را می‌گیرند.','The shared planet portrait was generated with '+(data.model||'the API')+' and stored centrally; other players receive the same image.'));
     }catch(error){
       const reason=(error&&error.name==='AbortError'?tr('درخواست بیش از حد طول کشید.','Request timed out.'):String(error&&error.message||error));
-      clearOutput();
-      setStatus(tr('تولید تصویر هوش مصنوعی موفق نشد ('+reason+'). هیچ تصویر جایگزینِ ساده‌ای ذخیره نشد؛ اتصال Worker و سهمیهٔ API را بررسی کن.','AI image generation failed ('+reason+'). No low-detail fallback was saved. Check the Worker connection and API quota.'),true);
-    }finally{clearTimeout(timer);busy=false;generateButton.disabled=variationButton.disabled=false;generateButton.textContent=tr('تولید تصویر جدید','Generate image');}
+      clearOutput();setStatus(tr('تولید/دریافت تصویر مشترک موفق نشد ('+reason+'). تصویر جایگزین یا تکراری ذخیره نشد.','Shared image generation/retrieval failed ('+reason+'). No fallback or duplicate image was saved.'),true);
+    }finally{clearTimeout(timer);busy=false;generateButton.disabled=false;variationButton.disabled=true;generateButton.textContent=tr('تولید تصویر مشترک سیاره','Generate shared planet portrait');}
   }
   function createVariation(){
     if(!selected||busy)return;
@@ -332,19 +422,68 @@
     generate().catch(error=>setStatus(error.message||'Image variation failed.',true));
   }
   function downloadImage(){if(!generated||!selected)return;const a=document.createElement('a');a.href=generated;a.download='planet-organism-'+String(selected.id)+(generated.indexOf('data:image/svg+xml')===0?'-procedural.svg':'-ai.png');document.body.appendChild(a);a.click();a.remove();}
+  function eligiblePlanetSpecies(){
+    const api=window.PlanetWorldLifeAPI;
+    if(!api||typeof api.getSpeciesSnapshot!=='function')return [];
+    let list=[];try{list=api.getSpeciesSnapshot()||[];}catch(_){}
+    const planet=String(api.getActivePlanetId&&api.getActivePlanetId()||'');
+    return list.filter(s=>isPortraitEligible(s)&&!isBotanicalSpecimen(s)&&(!planet||!s.planetId||String(s.planetId)===planet))
+      .sort((a,b)=>(Number(b.fitness)||Number(b.traits&&b.traits.fitness)||0)-(Number(a.fitness)||Number(a.traits&&a.traits.fitness)||0));
+  }
   function addWorldButtons(){
     const grid=document.getElementById('pbSpeciesGrid');if(!grid)return;
+    let launch=document.getElementById('planet-world-portrait-launch');
+    if(!launch){
+      launch=document.createElement('button');launch.id='planet-world-portrait-launch';launch.type='button';
+      launch.className='planet-world-portrait-launch';launch.textContent=tr('✨ انتخاب موجود برای تنها تصویر این سیاره','✨ Choose the creature for this planet’s only portrait');
+      launch.addEventListener('click',openPlanetChooser);
+      grid.parentNode.insertBefore(launch,grid);
+    }
     grid.querySelectorAll('.pb-species-card').forEach(card=>{
-      const id=card.dataset.planetWorldSpeciesId;if(!id||card.querySelector('[data-planet-world-image]')||card.querySelector('[data-planet-portrait-lock]'))return;
-      const s=getSpecies(id,'world');if(!s)return;
-      if(isPortraitEligible(s)){const button=document.createElement('button');button.type='button';button.className='pb-btn';button.dataset.planetWorldImage='1';button.textContent=tr('✨ تصویر کلکسیونی','✨ Collectible portrait');button.addEventListener('click',()=>openForSpecies(id,'world'));card.appendChild(button);return;}
+      if(card.querySelector('[data-planet-portrait-lock]'))return;
+      const id=card.dataset.planetWorldSpeciesId;if(!id)return;
+      const s=getSpecies(id,'world');if(!s||isPortraitEligible(s))return;
       const lock=document.createElement('div');lock.className='pb-portrait-lock';lock.dataset.planetPortraitLock='1';
       const profile=window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(s,s.traits);
-      if(profile&&profile.nonAnimal){lock.textContent=tr('این موجود گیاهی/رشته‌ای است و در زیست‌کره نمایش داده می‌شود؛ پرترهٔ جانوری برایش ساخته نمی‌شود.','This botanical or filamentous organism belongs in the biosphere, not the animal portrait gallery.');}
-      else if(!s.special){lock.textContent=tr('🔒 با تکامل و تبدیل‌شدن به گونهٔ ویژه، تصویر آزاد می‌شود.','🔒 Evolve into a special species to unlock its portrait.');}
-      else{const size=Math.max(0,Number(s.bodyLengthCm)||0),progress=Math.min(100,size/10*100);lock.textContent=tr('🔒 تصویر در اندازهٔ بیشتر از موش آزاد می‌شود · ','🔒 Portrait unlocks above mouse size · ')+size.toFixed(1)+' / 10 cm';const bar=document.createElement('div');bar.className='pb-portrait-progress';const fill=document.createElement('i');fill.style.width=progress+'%';bar.appendChild(fill);lock.appendChild(bar);}
+      if(profile&&profile.nonAnimal){lock.textContent=tr('این موجود گیاهی/رشته‌ای است و تصویر جانوری ندارد.','This botanical/filamentous organism does not receive an animal portrait.');}
+      else if(!s.special){lock.textContent=tr('🔒 با تکامل و تبدیل‌شدن به گونهٔ ویژه، امکان انتخاب تصویر آزاد می‌شود.','🔒 Evolve into a special species to become eligible for the planet portrait.');}
+      else{const size=Math.max(0,Number(s.bodyLengthCm)||0),progress=Math.min(100,size/10*100);lock.textContent=tr('🔒 تصویر در اندازهٔ بیشتر از ۱۰ سانتی‌متر آزاد می‌شود · ','🔒 Portrait unlocks above 10 cm · ')+size.toFixed(1)+' / 10 cm';const bar=document.createElement('div');bar.className='pb-portrait-progress';const fill=document.createElement('i');fill.style.width=progress+'%';bar.appendChild(fill);lock.appendChild(bar);}
       card.appendChild(lock);
     });
+  }
+  function addChooserMetric(target,label,value){
+    const span=document.createElement('span');span.textContent=label+': '+value;target.appendChild(span);
+  }
+  function openPlanetChooser(){
+    const candidates=eligiblePlanetSpecies();
+    chooserGrid.innerHTML='';
+    chooserIntro.textContent=tr('برای هر سیاره فقط یک تصویر مشترک ساخته می‌شود. موجودات واجد شرایط را بر اساس فرم بدن، زیستگاه، اندازه و توانایی‌ها مقایسه کن و خودت یکی را انتخاب کن. اولین انتخابی که تولید را شروع کند برای همهٔ بازیکنان ثبت می‌شود.','Each planet gets one shared portrait. Compare eligible organisms by body plan, habitat, size and abilities, then choose one. The first generation request locks the choice for all players.');
+    if(!candidates.length){
+      const empty=document.createElement('div');empty.className='planet-chooser-empty';
+      empty.textContent=tr('در این سیاره هنوز موجود جانوریِ ویژه و بزرگ‌تر از ۱۰ سانتی‌متر وجود ندارد. ابتدا تکامل را ادامه بده.','This planet has no eligible special animal larger than 10 cm yet. Continue evolving its biosphere first.');
+      chooserGrid.appendChild(empty);
+    }
+    candidates.forEach((s,index)=>{
+      const card=document.createElement('article');card.className='planet-chooser-card';
+      const title=document.createElement('h3');title.textContent=(index+1)+'. '+String(s.name||tr('موجود بدون نام','Unnamed organism'));card.appendChild(title);
+      const info=document.createElement('p');
+      info.textContent=tr('فرم بدن: ','Body plan: ')+formName(s.form)+' · '+tr('زیستگاه: ','Habitat: ')+String(s.habitat||'نامشخص')+' · '+tr('اندازه: ','Size: ')+(Number(s.bodyLengthCm)||0).toFixed(1)+' cm · '+tr('نسل: ','Generation: ')+(Number(s.generation)||0);
+      card.appendChild(info);
+      const p=getPhenotype(s)||{},traits=s.traits||p,stats=document.createElement('div');stats.className='planet-chooser-stats';
+      const values=[
+        [tr('تحرک','Mobility'),traits.motility],[tr('حس‌گری','Sensing'),traits.sensing],
+        [tr('دفاع','Protection'),traits.protection],[tr('یادگیری','Learning'),traits.learning],
+        [tr('همکاری','Cooperation'),traits.cooperation],[tr('شناخت','Cognition'),traits.cognition]
+      ];
+      values.forEach(([label,value])=>{if(Number.isFinite(Number(value)))addChooserMetric(stats,label,Math.round(Number(value)*100)+'%');});
+      addChooserMetric(stats,tr('فرم اندام','Morphology'),String(s.form||'—'));
+      addChooserMetric(stats,tr('ژنوم','Genome'),String(s.dna||'').length+' bp');
+      card.appendChild(stats);
+      const note=document.createElement('p');note.textContent=tr('رتبهٔ شایستگی: ','Fitness: ')+(Number(s.fitness)||0).toFixed(2)+' · '+tr('تصویر این انتخاب با بقیهٔ بازیکنان مشترک خواهد بود.','This selection’s image is shared with every other player.');card.appendChild(note);
+      const button=document.createElement('button');button.type='button';button.textContent=tr('انتخاب این موجود و بررسی تصویر','Choose this creature and review image');
+      button.addEventListener('click',()=>{chooser.classList.remove('open');openForSpecimen(s);});card.appendChild(button);chooserGrid.appendChild(card);
+    });
+    chooser.classList.add('open');
   }
   function isPortraitEligible(s){
     if(!s||s.extinct||s.special!==true||Number(s.bodyLengthCm||0)<=10||isBotanicalSpecimen(s))return false;
@@ -383,7 +522,7 @@
   function init(){
     loadSettings();$('planet-image-close').addEventListener('click',closeModal);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeModal();});
-    $('planet-image-save-settings').addEventListener('click',saveSettings);generateButton.addEventListener('click',generate);variationButton.hidden=false;variationButton.textContent=tr('تنوع ظاهری تازه','New visual variation');variationButton.addEventListener('click',createVariation);downloadButton.addEventListener('click',downloadImage);
+    $('planet-image-save-settings').addEventListener('click',saveSettings);generateButton.addEventListener('click',generate);variationButton.hidden=true;variationButton.disabled=true;downloadButton.addEventListener('click',downloadImage);
     const catalog=$('speciesList');if(catalog){addButtons(catalog);new MutationObserver(()=>addButtons(catalog)).observe(catalog,{childList:true,subtree:true});}
     const galleryButton=document.createElement('button');galleryButton.type='button';galleryButton.className='planet-collection-launch';galleryButton.textContent='🏆 کلکسیون تصاویر';galleryButton.addEventListener('click',showCollection);document.body.appendChild(galleryButton);
     const worldGrid=document.getElementById('pbSpeciesGrid');if(worldGrid)new MutationObserver(()=>addWorldButtons()).observe(worldGrid,{childList:true,subtree:true});
@@ -395,5 +534,5 @@
     const variation='primary-v2',prompt=buildPrompt(specimen,variation),hash=await portraitCacheHash(specimen,variation,prompt),record=await readImageCache(hash);
     if(!record||record.source!=='ai'||!record.dataUrl)return null;
     return {dataUrl:record.dataUrl,source:record.source,createdAt:Number(record.createdAt)||0};
-  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v2'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>{try{return!!localStorage.getItem(ENDPOINT_KEY)&&!!localStorage.getItem(ACCESS_KEY);}catch(_){return false;}},refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
+  },openForSpecies:openForSpecies,openForSpecimen:openForSpecimen,openPlanetChooser:openPlanetChooser,planetPortraitKey:planetPortraitKey,buildPrompt:id=>{const s=getSpecies(id);return s?buildPrompt(s,'primary-v2'):'';},buildPromptForSpecimen:s=>s?buildPrompt(s,'test'):'',generateOfflineSVG:id=>{const s=getSpecies(id);return s?generateOfflineSVG(s,'test'):'';},generateOfflineSVGForSpecimen:(s,variation)=>s?generateOfflineSVG(s,variation||'test'):'',getConfigured:()=>{try{return!!localStorage.getItem(ENDPOINT_KEY)&&!!localStorage.getItem(ACCESS_KEY);}catch(_){return false;}},refresh:()=>scanEligibleSpecies(),openCollection:showCollection,isPortraitEligible:isPortraitEligible};
 })();
