@@ -10,6 +10,7 @@ const worker = read("services/image-generation-worker/index.js");
 const workflow = read(".github/workflows/android-apk.yml");
 const sw = read("sw.js");
 const threeD = read("procedural-organism-3d.js");
+const morphology = read("planet-organism-morphology.js");
 const setup = read("IMAGE_GENERATION_SETUP.md");
 
 assert.ok(html.includes('<script src="./procedural-organism-3d.js"></script>\n<script src="./planet-organism-morphology.js"></script>\n<script src="./planet-image-generation.js"></script>'),
@@ -74,7 +75,15 @@ assert.ok(client.includes("data-planet-portrait-lock"), "locked creatures show a
 assert.ok(client.includes("Portrait unlocks above mouse size"), "the size gate is explained to players");
 assert.ok(html.includes("شتاب تکامل ژنوم زمین در سیارهٔ خریداری‌شده فعال است"), "the HUD explains the purchased-world evolution boost");
 
-assert.ok(client.includes("animalLike=!/microbe|bacter|fung|plant|tree|flora|filament|colony/.test(form)"), "non-animal forms do not receive misleading hand-and-foot portraits");
+assert.ok(
+  client.includes("profile=window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(s,s.traits)") &&
+  client.includes("return !(profile&&profile.nonAnimal)") &&
+  morphology.includes('family="photosynthetic-colony"') &&
+  morphology.includes('family="filamentous"') &&
+  morphology.includes("nonAnimal=true") &&
+  morphology.includes("This is a non-animal body plan: do not add an animal face, torso, arms, hands, fingers, legs or feet."),
+  "non-animal forms use shared morphology classification and are excluded from animal portraits"
+);
 assert.ok(read("planet-commerce-ui.js").includes("if(client.hasSession())setTimeout(()=>refresh()"), "owned planets are refreshed automatically on signed-in startup");
 
 assert.ok(client.includes("limbCount:v[1]<.16?0:v[1]<.34?2:v[1]<.62?4:v[1]<.82?6:8"), "genome modules encode five locomotion plans instead of defaulting nearly every species to four limbs");
