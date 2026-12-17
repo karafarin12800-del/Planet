@@ -95,7 +95,7 @@ assert.ok(read("planet-commerce-ui.js").includes("planet:owned-planets-updated")
 
 
 assert.ok(client.includes("data-planet-portrait-lock"), "locked creatures show a visible portrait unlock goal");
-assert.ok(client.includes("Portrait unlocks above mouse size"), "the size gate is explained to players");
+assert.ok(client.includes("Portrait unlocks above 10 cm"), "the size gate is explained to players");
 assert.ok(html.includes("شتاب تکامل ژنوم زمین در سیارهٔ خریداری‌شده فعال است"), "the HUD explains the purchased-world evolution boost");
 
 assert.ok(
