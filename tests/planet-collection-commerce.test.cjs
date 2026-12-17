@@ -12,6 +12,7 @@ assert.throws(()=>commerce.acquire(state,base,world),/گونه‌های پایه
 const botanical={id:11,nameFa:"کلونی گیاهی",dna:"ATGCGTAA",form:"digital-photosynthetic-colony",generation:25,fitness:.9,habitat:"land",bodyLengthCm:65,special:true,rarityScore:95,originWorldType:"earth",diet:"photosynthetic"};
 assert.throws(()=>commerce.acquire(state,botanical,world),/گیاهان|رشته‌ای/,"botanical organisms never enter the animal collection");
 assert.equal(commerce.isMarketEligible({...botanical,form:"flora"}),false,"plants are never marketable even if marked special");
+assert.equal(commerce.isMarketEligible({...botanical,form:"digital-motile-form"}),false,"photosynthetic diet stays ineligible even when its form label is generic");
 
 const tinyAlien={id:9,nameFa:"ویژهٔ کوچک",dna:"ATGCGTAA",form:"چهاراندام",generation:12,fitness:.8,bodyLengthCm:5,special:true,rarityScore:90,originWorldType:"alien"};
 assert.throws(()=>commerce.acquire(state,tinyAlien,"system-02-p1"),/اندازه/);
