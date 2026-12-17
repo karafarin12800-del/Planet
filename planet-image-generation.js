@@ -254,7 +254,7 @@
     if(busy||!selected)return;
     const species=selected,hash=await genomeHash(species),isVariation=!!variationId;
     const cached=isVariation?null:await readImageCache(hash);
-    const endpoint=endpointInput.value.trim().replace(/\\/+$/,''),access=accessInput.value.trim();
+    const endpoint=endpointInput.value.trim().replace(/\/+$/,''),access=accessInput.value.trim();
     if(cached&&cached.source==='ai'&&!isVariation){showCachedImage(cached);return;}
     if(!endpoint||!access){
       setStatus(tr('تولید تصویر هوش مصنوعی ممکن نیست؛ سرویس Worker تنظیم نشده است. ابتدا نشانی HTTPS و کد دسترسی را در تنظیم سرویس وارد کن. برای طرح غیرهوشمند از دکمهٔ «طرح سادهٔ محلی» استفاده کن.','AI image generation is unavailable because the Worker is not configured. Set its HTTPS URL and access code first. Use Local sketch for a non-AI draft.'),true);
