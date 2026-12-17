@@ -72,7 +72,7 @@ assert.ok(client.includes("getCachedPortraitForSpecimen") && client.includes("re
 assert.ok(client.includes("portraitEligible:isPortraitEligible(species)") && client.includes("x.portraitEligible===true"), "only unlocked special animal portraits enter the collection gallery");
 assert.ok(client.includes("planet:portrait-updated") && client.includes("z-index:120000"), "portrait updates refresh the game layer and the studio remains above it");
 assert.ok(client.includes("PlanetOrganismMorphology.describe"), "AI prompts use the shared morphology classifier");
-assert.ok(client.includes("This botanical or filamentous organism belongs in the biosphere"), "non-animal species are described as biosphere organisms rather than locked animal portraits");
+assert.ok(client.includes("This botanical/filamentous organism does not receive an animal portrait."), "non-animal species are described as biosphere organisms rather than locked animal portraits");
 assert.ok(client.includes("function isPortraitEligible(s)"), "automatic portrait unlock has a single eligibility gate");
 assert.ok(client.includes("Number(s.bodyLengthCm||0)<=10"), "portraits remain locked at 10 cm and below until the creature grows larger than a mouse");
 assert.ok(client.includes("s.special!==true"), "only evolved special species become collectible portraits");
