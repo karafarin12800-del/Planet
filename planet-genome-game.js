@@ -15,8 +15,17 @@
     const profile=Morphology&&typeof Morphology.classify==="function"?Morphology.classify(s,s.traits||s.phenotype):null;
     return !!(profile&&profile.nonAnimal);
   }
-  function inferForm(habitat,traits){
-    const specimen={form:"",habitat:String(habitat||"unknown"),traits:traits||{}};
+  function inferForm(habitat,traits,hint){
+    const words=String(hint||"").toLowerCase();
+    let formHint="";
+    if(/اژدها|dragon|draconic/.test(words))formHint="dragon";
+    else if(/عنکبوت|arachnid|spider/.test(words))formHint="arachnid";
+    else if(/اختاپوس|ماهی مرکب|cephalopod|octopus|squid/.test(words))formHint="cephalopod";
+    else if(/سفره.?ماهی|مانتا|stingray|manta ray|\bray\b/.test(words))formHint="manta-ray";
+    else if(/مارماهی|eel|anguilliform/.test(words))formHint="eel";
+    else if(/مار|snake|serpent|worm|ribbon/.test(words))formHint="serpentine";
+    else if(/حشره|arthropod|insect|beetle|crustacean/.test(words))formHint="insectoid";
+    const specimen={form:formHint,habitat:String(habitat||"unknown"),traits:traits||{}};
     const profile=Morphology&&typeof Morphology.classify==="function"?Morphology.classify(specimen,traits):null;
     if(profile&&profile.nonAnimal)return profile.family==="filamentous"?"digital-filament":"digital-photosynthetic-colony";
     if(profile&&profile.family)return profile.family==="aquatic"?"fish":profile.family==="draconic"?"dragon":profile.family==="serpentine"?"serpentine":profile.family==="insectoid"?"insectoid":"digital-"+profile.family;
@@ -154,7 +163,7 @@
     traits.feedingEfficiency=Math.min(1.25,Math.max(.7,Number(traits.feedingEfficiency)||.7)+.2);
     const child={id,parentId:parent.id,name:String(o.name||"موجود تازه").trim().slice(0,48)||("موجود "+id),dna,lineageDNA:dna,
       habitat,generation:(Number(parent.generation)||0)+1,age:0,population:1,fitness:1,births:0,deaths:0,
-      speciationCooldown:0,traits,form:inferForm(habitat,traits),
+      speciationCooldown:0,traits,form:inferForm(habitat,traits,brief),
       bodyLengthCm,special:true,rarityScore:Math.min(100,75+seed%26),originWorldType:"alien",extinct:false,
       trophicRole:diet==="herbivore"?"grazer":diet==="carnivore"?"predator":diet==="photosynthetic"?"producer":"omnivore",
       marketEligible:true,creativeBrief:brief,diet,planetId:String(state.planetEnvironment&&state.planetEnvironment.id||"")};
