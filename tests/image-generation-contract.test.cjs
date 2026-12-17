@@ -36,13 +36,20 @@ assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "service-worker cache v
 assert.ok(sw.includes("./genome-evidence.html"), "PWA app-shell cache contains the genome evidence report");
 assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon-specific mesh template selected"),
   "3D model generation uses runtime procedural geometry without taxon-specific templates");
-assert.ok(setup.includes("PLANET_ACCESS_CODE") && setup.includes("Workers AI"), "setup documents the Workers AI binding and server-side access secret");
+assert.ok(setup.includes("PLANET_ACCESS_CODE") && setup.includes("Workers AI") && setup.includes("D1"), "setup documents Workers AI, the server-side access secret and shared D1 storage");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
 assert.ok(client.includes("if(!endpoint||!access){") && client.includes("A simple preview will not be saved as a final image"), "AI generation pauses when the Worker is missing instead of silently saving procedural fallback images");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
-assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "default image identity is stable while variations use distinct prompt-aware cache keys");
-assert.ok(worker.includes("deviceCache:") || worker.includes("deviceCache"), "worker declares that portraits are cached by the app on-device rather than requiring R2");
+assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "the image identity is stable and prompt-aware");
+assert.ok(client.includes("planetPortraitKey") && client.includes("openPlanetChooser"), "players choose a creature from a per-planet list with phenotype details");
+assert.ok(client.includes("planetKey:activePlanetKey") && client.includes("planet-portrait"), "the client reads and writes the shared one-per-planet portrait slot");
+assert.ok(client.includes("single shared portrait") && client.includes("other players"), "the player UI explains that a generated planet portrait is shared");
+assert.ok(!client.includes("variationButton.hidden=false"), "the one-per-planet portrait flow does not offer extra image variations");
+assert.ok(worker.includes("sharedImageStoragePresent") && worker.includes('sharedImageStorage: env.DB ? "D1" : "unavailable"'), "worker exposes shared D1 image storage health");
+assert.ok(worker.includes("planet_portrait_images") && worker.includes("planet_portrait_slots"), "worker stores shared image bytes and one-per-planet selection state");
+assert.ok(worker.includes("INSERT OR IGNORE INTO planet_portrait_slots") && worker.includes("lease_token"), "D1 unique constraints and generation leases prevent duplicate concurrent model calls");
+assert.ok(worker.includes("MAX_STORED_IMAGE_BASE64"), "shared D1 image payloads are bounded below the per-row size limit");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
 assert.ok(client.includes("A local genome-and-habitat portrait was created"), "the optional procedural renderer remains separately identifiable");
 assert.ok(client.includes("No low-detail fallback was saved") && !client.includes("generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species)"), "network failures never create or persist a low-quality substitute");
@@ -51,7 +58,7 @@ assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is
 
 assert.ok(client.includes("Anatomy and silhouette requirement") && client.includes("morphology.instructions"), "AI prompt follows form-specific morphology rules");
 assert.ok(!client.includes("two open palms with individually separated fingers"), "AI prompt does not force all species into humanoid anatomy");
-assert.ok(client.includes("function createVariation") && client.includes("variationButton.hidden=false"), "players can request a fresh visual variation");
+assert.ok(client.includes("function createVariation"), "the legacy variation helper remains available but is not exposed for the shared planet portrait");
 assert.ok(client.includes("getCachedPortraitForSpecimen") && client.includes("record.source!=='ai'"), "only actual AI portraits are surfaced as generated game-card art");
 assert.ok(client.includes("portraitEligible:isPortraitEligible(species)") && client.includes("x.portraitEligible===true"), "only unlocked special animal portraits enter the collection gallery");
 assert.ok(client.includes("planet:portrait-updated") && client.includes("z-index:120000"), "portrait updates refresh the game layer and the studio remains above it");
