@@ -336,7 +336,7 @@
       else{
         progress.style.width=Math.min(100,s.elapsedSeconds/180*100)+"%";
         status.textContent=s.completed?"تکامل کامل شد؛ موجودات تازه آماده‌اند.":"در حال تکامل · "+Math.ceil(180-s.elapsedSeconds).toLocaleString("fa-IR")+" ثانیه باقی‌مانده";
-        stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+(s.state?s.state.species.length:0).toLocaleString("fa-IR")+" گونه";
+        stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+(s.state?s.state.species.filter(x=>isPlayableCreature(x)).length:0).toLocaleString("fa-IR")+" موجود قابل‌بازی";
       }
       const journey=$("pgGenomeJourney");
       if(journey){
@@ -442,7 +442,7 @@
             const st=$("pgGenomeStatus"),pr=$("pgGenomeProgress"),stats=$("pgGenomeStats");
             if(pr)pr.style.width=Math.min(100,s.elapsedSeconds/180*100)+"%";
             if(st)st.textContent=s.completed?"تکامل کامل شد؛ موجودات تازه آماده‌اند.":"در حال تکامل · "+Math.ceil(180-s.elapsedSeconds).toLocaleString("fa-IR")+" ثانیه باقی‌مانده";
-            if(stats)stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+s.state.species.length.toLocaleString("fa-IR")+" گونه";
+            if(stats)stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+s.state.species.filter(x=>isPlayableCreature(x)).length.toLocaleString("fa-IR")+" موجود قابل‌بازی";
             if(s.completed&&!s.completionRendered){s.completionRendered=true;renderGenomePanel(s);}
           }
         }
@@ -487,7 +487,7 @@
         const child=win.PlanetGenomeGame.createCustomCreature(s.state,{description:brief,name:$("pgCreatureName").value.trim(),diet:$("pgCreatureDiet").value,habitat:$("pgCreatureHabitat").value,scale:$("pgCreatureScale").value});
         child.planetId=String(s.planet.id);saveGenomeSession(s);renderGenomePanel(s);showNotice("موجود تازه ساخته شد؛ می‌توانی نامش را عوض کنی، غول‌پیکرش کنی یا تصویرش را بسازی.");
       }else if(action==="instant-evolution"){
-        const list=(s.state&&s.state.species||[]).filter(x=>!x.extinct);if(!list.length)throw new Error("ابتدا ژنوم‌ها را وارد سیاره کن.");
+        const list=(s.state&&s.state.species||[]).filter(x=>isPlayableCreature(x));if(!list.length)throw new Error("هنوز موجود جانوریِ قابل‌بازی در این سیاره شکل نگرفته است.");
         list.slice(-8).forEach(x=>win.PlanetGenomeGame.boostCreature(s.state,x.id,{factor:8+Math.floor(Math.random()*13)}));
         saveGenomeSession(s);renderGenomePanel(s);showNotice("تکامل جهشی انجام شد.");
       }else if(action==="rename-creature"){
