@@ -87,7 +87,7 @@ assert.ok(client.includes("s.traits.planetMorphology||s.traits.appearance"), "AI
 assert.ok(client.includes("family==='filamentous'") && client.includes("family==='insectoid'") && client.includes("family==='serpentine'"), "offline renderer uses separate filament, insect and serpent silhouettes");
 assert.ok(!client.includes("armY=cy-ry*.30"), "offline renderer no longer adds the same human arms and hands to every animal");
 assert.ok(client.includes("writeImageCache(cacheHash,generated,'ai',species)"), "shared AI portraits cache the centrally stored image on the current device");
-assert.ok(worker.includes('cacheIdentity + "|" + prompt + "|" + model') && worker.includes("hashSeed(genomeHash)"), "stable portrait identity produces a deterministic image seed");
+assert.ok(worker.includes('cacheIdentity + "|" + prompt + "|" + model + "' ) && worker.includes("hashSeed(imageKey)"), "stable shared image identity and output settings produce a deterministic image seed");
 assert.ok(html.includes("window.PlanetWorldLifeAPI"), "active world exposes its live evolved species");
 assert.ok(html.includes("Model.setPlanetPurchased(state,ownedPlanetIds.has(String(planet.commercePlanetId||worldId)))"), "active world's evolution uses server-verified ownership");
 assert.ok(html.includes("planet:owned-planets-updated"), "owned planet updates accelerate the active biosphere");
