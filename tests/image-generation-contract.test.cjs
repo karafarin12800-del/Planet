@@ -7,6 +7,8 @@ const read = p => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
 const html = read("index.html");
 const client = read("planet-image-generation.js");
 const worker = read("services/image-generation-worker/index.js");
+const commerceWorker = read("cloudflare-commerce-worker/index.js");
+const migration = read("cloudflare-commerce-worker/migrations/0012_planet_shared_portraits.sql");
 const workflow = read(".github/workflows/android-apk.yml");
 const sw = read("sw.js");
 const threeD = read("procedural-organism-3d.js");
@@ -39,20 +41,27 @@ assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon
 assert.ok(setup.includes("PLANET_ACCESS_CODE") && setup.includes("Workers AI") && setup.includes("D1"), "setup documents Workers AI, the server-side access secret and shared D1 storage");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
-assert.ok(client.includes("if(!endpoint||!access){") && client.includes("A simple preview will not be saved as a final image"), "AI generation pauses when the Worker is missing instead of silently saving procedural fallback images");
+assert.ok(client.includes("commerceApiContext") && client.includes("Sign in to your PLANET account before generating a shared portrait."), "shared generation requires an authenticated PLANET account session");
+assert.ok(!client.includes("X-Planet-Access-Code") && !client.includes("planet-image-access"), "the Worker service secret is not requested from or stored on player devices");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
 assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "the image identity is stable and prompt-aware");
 assert.ok(client.includes("planetPortraitKey") && client.includes("openPlanetChooser"), "players choose a creature from a per-planet list with phenotype details");
 assert.ok(client.includes("planetKey:activePlanetKey") && client.includes("planet-portrait"), "the client reads and writes the shared one-per-planet portrait slot");
-assert.ok(client.includes("single shared portrait") && client.includes("other players"), "the player UI explains that a generated planet portrait is shared");
+assert.ok(client.includes("shared by the whole planet") && client.includes("every player"), "the player UI explains that a generated planet portrait is shared");
 assert.ok(!client.includes("variationButton.hidden=false"), "the one-per-planet portrait flow does not offer extra image variations");
 assert.ok(worker.includes("sharedImageStoragePresent") && worker.includes('sharedImageStorage: env.DB ? "D1" : "unavailable"'), "worker exposes shared D1 image storage health");
 assert.ok(worker.includes("planet_portrait_images") && worker.includes("planet_portrait_slots"), "worker stores shared image bytes and one-per-planet selection state");
 assert.ok(worker.includes("INSERT OR IGNORE INTO planet_portrait_slots") && worker.includes("lease_token"), "D1 unique constraints and generation leases prevent duplicate concurrent model calls");
 assert.ok(worker.includes("MAX_STORED_IMAGE_BASE64"), "shared D1 image payloads are bounded below the per-row size limit");
+assert.ok(worker.includes("hasImageAccess") && worker.includes("X-Planet-Image-Service-Key"), "image Worker accepts private commerce-to-image service authentication or legacy admin access");
+assert.ok(commerceWorker.includes("async function proxyPlanetImage") && commerceWorker.includes("env.IMAGE_GENERATOR.fetch"), "commerce API forwards image requests through a private Worker service binding");
+assert.ok(commerceWorker.includes('path==="/portraits/planet"') && commerceWorker.includes('path==="/portraits/generate"') && commerceWorker.includes("authenticate(req,env)"), "both shared image routes require a verified PLANET account session");
+assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_slots") && migration.includes("planet_key TEXT PRIMARY KEY"), "migration enforces one selected organism portrait per planet");
+assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_images") && migration.includes("image_key TEXT PRIMARY KEY"), "migration globally deduplicates identical image identities");
+assert.ok(setup.includes("PLANET_IMAGE_SERVICE_KEY") && setup.includes("IMAGE_GENERATOR"), "setup documents private service binding and shared internal secret");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
 assert.ok(client.includes("A local genome-and-habitat portrait was created"), "the optional procedural renderer remains separately identifiable");
-assert.ok(client.includes("No low-detail fallback was saved") && !client.includes("generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species)"), "network failures never create or persist a low-quality substitute");
+assert.ok(client.includes("No fallback or duplicate image was saved") && !client.includes("generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species)"), "network failures never create or persist a low-quality substitute");
 assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is exposed for direct testing");
 
 
@@ -77,7 +86,7 @@ assert.ok(client.includes("species&&species.planetFingerprint||''"), "image cach
 assert.ok(client.includes("s.traits.planetMorphology||s.traits.appearance"), "AI portrait prompt preserves custom and planet-specific phenotype traits");
 assert.ok(client.includes("family==='filamentous'") && client.includes("family==='insectoid'") && client.includes("family==='serpentine'"), "offline renderer uses separate filament, insect and serpent silhouettes");
 assert.ok(!client.includes("armY=cy-ry*.30"), "offline renderer no longer adds the same human arms and hands to every animal");
-assert.ok(client.includes("writeImageCache(hash,generated,'ai',species)"), "AI portraits store creature and planet metadata");
+assert.ok(client.includes("writeImageCache(cacheHash,generated,'ai',species)"), "shared AI portraits cache the centrally stored image on the current device");
 assert.ok(worker.includes('cacheIdentity + "|" + prompt + "|" + model') && worker.includes("hashSeed(genomeHash)"), "stable portrait identity produces a deterministic image seed");
 assert.ok(html.includes("window.PlanetWorldLifeAPI"), "active world exposes its live evolved species");
 assert.ok(html.includes("Model.setPlanetPurchased(state,ownedPlanetIds.has(String(planet.commercePlanetId||worldId)))"), "active world's evolution uses server-verified ownership");
