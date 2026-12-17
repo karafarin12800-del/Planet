@@ -76,6 +76,14 @@ function getMimeType(base64) {
 function hashSeed(hex) {
   return Number.parseInt(hex.slice(0, 8), 16) >>> 0;
 }
+function getOutputDimensions(env) {
+  // 360 px is enough for the in-game mobile portrait and keeps FLUX.2 Dev
+  // within one 512x512 output tile. Enforce the cap server-side.
+  return {
+    width: Math.max(256, Math.min(360, Number.parseInt(env.IMAGE_WIDTH || "360", 10) || 360)),
+    height: Math.max(256, Math.min(360, Number.parseInt(env.IMAGE_HEIGHT || "360", 10) || 360))
+  };
+}
 
 export default {
   async fetch(request, env) {
@@ -86,14 +94,16 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname.endsWith("/health")) {
+      const dimensions = getOutputDimensions(env);
       return json({
         service: "PLANET AI image generation",
         configured: Boolean(env.AI && env.PLANET_ACCESS_CODE),
         aiBindingPresent: Boolean(env.AI),
         accessCodePresent: Boolean(env.PLANET_ACCESS_CODE),
         model: String(env.IMAGE_MODEL || DEFAULT_MODEL),
-        imageSize: String(env.IMAGE_WIDTH || "1024") + "x" + String(env.IMAGE_HEIGHT || "1024"),
+        imageSize: dimensions.width + "x" + dimensions.height,
         imageSteps: Number(env.IMAGE_STEPS || 25),
+        maxOutputTileCount: 1,
         cloudImageStorage: false,
         deviceCache: "IndexedDB"
       }, 200, headers);
@@ -130,8 +140,7 @@ export default {
       return json({ error: "The configured image model is not on the PLANET allowlist." }, 500, headers);
     }
     const steps = Math.max(20, Math.min(35, Number.parseInt(env.IMAGE_STEPS || "25", 10) || 25));
-    const width = Math.max(768, Math.min(1536, Number.parseInt(env.IMAGE_WIDTH || "1024", 10) || 1024));
-    const height = Math.max(768, Math.min(1536, Number.parseInt(env.IMAGE_HEIGHT || "1024", 10) || 1024));
+    const { width, height } = getOutputDimensions(env);
     const guidance = Math.max(1, Math.min(8, Number.parseFloat(env.IMAGE_GUIDANCE || "4.5") || 4.5));
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const rate = consumeRateLimit(ip);
