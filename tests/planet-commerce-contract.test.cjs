@@ -125,8 +125,12 @@ assert.ok(!ui.includes('ابتدا Worker را مستقر کن و نشانی HTT
  assert.ok(fs.readFileSync(require("node:path").join(__dirname,"..","planet-commerce-client.js"),"utf8").includes('https://planet-commerce-api.zojajiali4.workers.dev'),"app client is configured to use the production Worker endpoint");
  assert.ok(ui.includes("commerceForgotPassword")&&ui.includes("commerceResetPassword"),"account UI exposes password recovery");
  assert.ok(source.includes('path==="/genome/leaderboard"')&&source.includes('path==="/genome/score"'),"online genome leaderboard exposes read and score submission endpoints");
- assert.ok(source.indexOf('path==="/genome/leaderboard"')<source.indexOf("const user=await authenticate(req,env);"),"leaderboard standings are publicly readable without exposing account credentials");
- assert.ok(source.indexOf('path==="/genome/score"')>source.indexOf("const user=await authenticate(req,env);"),"only authenticated players can submit leaderboard scores");
+ const leaderboardStart=source.indexOf('if(method==="GET"&&path==="/genome/leaderboard"){');
+ const leaderboardEnd=source.indexOf('if(method==="POST"&&path==="/auth/register"){',leaderboardStart);
+ assert.ok(leaderboardStart>=0&&leaderboardEnd>leaderboardStart&&!source.slice(leaderboardStart,leaderboardEnd).includes("authenticate(req,env)"),"leaderboard standings are publicly readable without exposing account credentials");
+ const scoreStart=source.indexOf('if(method==="POST"&&path==="/genome/score"){');
+ const authGate=source.lastIndexOf("const user=await authenticate(req,env);",scoreStart);
+ assert.ok(scoreStart>leaderboardStart&&authGate>leaderboardEnd&&authGate<scoreStart,"only authenticated players can submit leaderboard scores");
  assert.ok(source.includes("specialCount>speciesCount")&&source.includes("speciesCount*10+specialCount*25"),"server validates and calculates genome scores rather than trusting client totals");
  assert.ok(schema.includes("CREATE TABLE IF NOT EXISTS genome_scores")&&genomeLeaderboardMigration.includes("PRIMARY KEY(user_id,planet_id)"),"fresh and existing D1 databases have one high score per player and planet");
  assert.ok(source.includes("MAX(genome_scores.score,excluded.score)"),"leaderboard retains each player's best score instead of lowering it on later runs");
