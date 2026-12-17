@@ -22,7 +22,9 @@ assert.ok(client.includes("not a preloaded species picture"), "image request ask
 assert.ok(client.includes("fetch(url.toString()"), "image generation calls the configured backend");
 assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is embedded in the client module");
 assert.ok(worker.includes("https://api.openai.com/v1/images/generations"), "worker calls the image-generation API");
-assert.ok(worker.includes('env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare"'), "worker defaults to a documented image-generation model");
+assert.ok(worker.includes('env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst"'), "worker defaults to the detailed current image-generation model");
+assert.ok(worker.includes('env.OPENAI_IMAGE_QUALITY || "xhigh"') && worker.includes('env.OPENAI_IMAGE_SIZE || "1536x1536"'), "worker defaults to high-detail, high-resolution creature portraits");
+assert.ok(worker.includes('env.OPENAI_IMAGE_COMPLEXITY || "high"'), "worker enables high image complexity by default");
 assert.ok(worker.includes('"Authorization": "Bearer " + env.OPENAI_API_KEY'), "provider key is read only from server environment");
 assert.ok(worker.includes("https://appassets.androidplatform.net"), "Android WebView AssetLoader origin is allowed");
 assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engine.js procedural-organism-3d.js planet-organism-morphology.js planet-image-generation.js offline-ai.js"),
@@ -50,6 +52,8 @@ assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is
 assert.ok(client.includes("Anatomy and silhouette requirement") && client.includes("morphology.instructions"), "AI prompt follows form-specific morphology rules");
 assert.ok(!client.includes("two open palms with individually separated fingers"), "AI prompt does not force all species into humanoid anatomy");
 assert.ok(client.includes("function createVariation") && client.includes("variationButton.hidden=false"), "players can request a fresh visual variation");
+assert.ok(client.includes("getCachedPortraitForSpecimen") && client.includes("record.source!=='ai'"), "only actual AI portraits are surfaced as generated game-card art");
+assert.ok(client.includes("planet:portrait-updated") && client.includes("z-index:120000"), "portrait updates refresh the game layer and the studio remains above it");
 assert.ok(client.includes("PlanetOrganismMorphology.describe"), "AI prompts use the shared morphology classifier");
 assert.ok(client.includes("This botanical or filamentous organism belongs in the biosphere"), "non-animal species are described as biosphere organisms rather than locked animal portraits");
 assert.ok(client.includes("function isPortraitEligible(s)"), "automatic portrait unlock has a single eligibility gate");
