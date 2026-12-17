@@ -413,7 +413,7 @@
         const blade = 0.24 + wing * 0.28;
         for (const side of [-1, 1]) {
           const y = topY + 0.20 + (side < 0 ? 0.08 : 0);
-          path([[rootX + lean * 0.5, y], [rootX + lean * 0.5 + side * blade, y - 0.20 - height * 0.08], [rootX + lean * 0.5 + side * blade * 0.82, y + 0.04]], side < 0 ? "#45af7d" : "#78d98f", true);
+          path([[rootX + lean * 0.5, y], [rootX + lean * 0.5 + side * blade, y - 0.20 - bodyHeight * 0.08], [rootX + lean * 0.5 + side * blade * 0.82, y + 0.04]], side < 0 ? "#45af7d" : "#78d98f", true);
           line([[rootX + lean * 0.5, y], [rootX + lean * 0.5 + side * blade * 0.82, y + 0.01]], "#b2f3c5", lw * 0.65);
         }
       }
