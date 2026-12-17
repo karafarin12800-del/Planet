@@ -101,9 +101,9 @@
     return activePlanetKey;
   }
   function workerBaseUrl(){
-    const raw=endpointInput.value.trim().replace(/\\/+$/,'');
+    const raw=endpointInput.value.trim().replace(/\/+$/,'');
     if(!raw)return '';
-    return raw.replace(/\\/generate$/,'');
+    return raw.replace(/\/generate$/,'');
   }
   async function readSharedPlanetPortrait(planetKey){
     const endpoint=workerBaseUrl(),access=accessInput.value.trim();
