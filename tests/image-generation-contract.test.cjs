@@ -11,11 +11,12 @@ const commerceWorker = read("cloudflare-commerce-worker/index.js");
 const migration = read("cloudflare-commerce-worker/migrations/0012_planet_shared_portraits.sql");
 const workflow = read(".github/workflows/android-apk.yml");
 const sw = read("sw.js");
-const threeD = read("procedural-organism-3d.js");
 const morphology = read("planet-organism-morphology.js");
 const setup = read("IMAGE_GENERATION_SETUP.md");
 
-assert.ok(html.includes('<script src="./procedural-organism-3d.js"></script>\n<script src="./planet-organism-morphology.js"></script>\n<script src="./planet-image-generation.js"></script>'),
+assert.ok(!html.includes("procedural-organism-3d.js") && !html.includes("habitatShow3D") && !html.includes("habitat3DCanvas"),
+  "organism 3D generator and habitat controls are removed");
+assert.ok(html.includes('<script src="./planet-organism-morphology.js"></script>\\n<script src="./planet-image-generation.js"></script>'),
   "morphology rules load before the image generator");
 assert.ok(client.includes("getSpeciesSnapshot"), "image prompt uses the simulator's current species catalog");
 assert.ok(client.includes("Digital genome length:"), "prompt includes sequence provenance");
@@ -29,22 +30,21 @@ assert.ok(worker.includes('env.IMAGE_WIDTH || "360"') && worker.includes('env.IM
 assert.ok(worker.includes('env.IMAGE_STEPS || "25"') && worker.includes('env.IMAGE_GUIDANCE || "4.5"'), "worker uses quality-oriented diffusion settings");
 assert.ok(worker.includes("multipart: {") && worker.includes("contentType: contentType"), "FLUX.2 Dev receives multipart form data through the AI binding");
 assert.ok(worker.includes("https://appassets.androidplatform.net"), "Android WebView AssetLoader origin is allowed");
-assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engine.js procedural-organism-3d.js planet-organism-morphology.js planet-image-generation.js offline-ai.js"),
+assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engine.js planet-organism-morphology.js planet-image-generation.js offline-ai.js"),
   "Android build bundles morphology rules before the runtime image-generation client");
+assert.ok(!workflow.includes("procedural-organism-3d.js") && !workflow.includes("gltf-validator"), "Android CI no longer packages or validates the deleted 3D creature generator");
 assert.ok(workflow.includes("node --check planet-image-generation.js"), "CI validates image client syntax");
 assert.ok(workflow.includes("node tests/image-generation-contract.test.cjs"), "CI runs this integration contract test");
 assert.ok(sw.includes("planet-image-generation.js") && sw.includes("planet-organism-morphology.js"), "PWA app-shell cache contains the runtime client and morphology rules");
-assert.ok(sw.includes("planet-pwa-v47-shared-planet-portraits"), "service-worker cache version refreshes organism morphology and portrait output");
+assert.ok(sw.includes("planet-pwa-v48-2d-organism-portraits"), "service-worker cache version refreshes organism morphology and portrait output");
 assert.ok(sw.includes("./genome-evidence.html"), "PWA app-shell cache contains the genome evidence report");
-assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon-specific mesh template selected"),
-  "3D model generation uses runtime procedural geometry without taxon-specific templates");
 assert.ok(setup.includes("PLANET_ACCESS_CODE") && setup.includes("Workers AI") && setup.includes("D1"), "setup documents Workers AI, the server-side access secret and shared D1 storage");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
 assert.ok(client.includes("commerceApiContext") && client.includes("Sign in to your PLANET account before generating a shared portrait."), "shared generation requires an authenticated PLANET account session");
 assert.ok(!client.includes("X-Planet-Access-Code") && !client.includes("planet-image-access"), "the Worker service secret is not requested from or stored on player devices");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
-assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "the image identity is stable and prompt-aware");
+assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v3"), "the image identity is stable and prompt-aware");
 assert.ok(client.includes("planetPortraitKey") && client.includes("openPlanetChooser"), "players choose a creature from a per-planet list with phenotype details");
 assert.ok(client.includes("planetKey:activePlanetKey") && client.includes("planet-portrait"), "the client reads and writes the shared one-per-planet portrait slot");
 assert.ok(client.includes("shared by the whole planet") && client.includes("every player"), "the player UI explains that a generated planet portrait is shared");
@@ -55,8 +55,8 @@ assert.ok(worker.includes("INSERT OR IGNORE INTO planet_portrait_slots") && work
 assert.ok(worker.includes("MAX_STORED_IMAGE_BASE64"), "shared D1 image payloads are bounded below the per-row size limit");
 assert.ok(worker.includes("hasImageAccess") && worker.includes("X-Planet-Image-Service-Key"), "image Worker accepts private commerce-to-image service authentication or legacy admin access");
 assert.ok(commerceWorker.includes("async function proxyPlanetImage") && commerceWorker.includes("env.IMAGE_GENERATOR.fetch"), "commerce API forwards image requests through a private Worker service binding");
-assert.ok(client.includes("planet-portrait-slot-v2|'+context.id") && !client.includes("planet-portrait-slot-v1|'+context.id+'|'+context.fingerprint"), "planet portrait identity is stable across per-player genome evolution");
-assert.ok(commerceWorker.includes('sha256("planet-portrait-slot-v2|"+planetId)') && commerceWorker.includes("PLANET_IDENTITY_MISMATCH"), "commerce server validates the canonical planet slot key before generation");
+assert.ok(client.includes("planet-portrait-slot-v3|'+context.id") && !client.includes("planet-portrait-slot-v1|'+context.id+'|'+context.fingerprint"), "planet portrait identity is stable across per-player genome evolution");
+assert.ok(commerceWorker.includes('sha256("planet-portrait-slot-v3|"+planetId)') && commerceWorker.includes("PLANET_IDENTITY_MISMATCH"), "commerce server validates the canonical planet slot key before generation");
 assert.ok(commerceWorker.includes('path==="/portraits/planet"') && commerceWorker.includes('path==="/portraits/generate"') && commerceWorker.includes("authenticate(req,env)"), "both shared image routes require a verified PLANET account session");
 assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_slots") && migration.includes("planet_key TEXT PRIMARY KEY"), "migration enforces one selected organism portrait per planet");
 assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_images") && migration.includes("image_key TEXT PRIMARY KEY"), "migration globally deduplicates identical image identities");
@@ -68,6 +68,7 @@ assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is
 
 
 assert.ok(client.includes("Anatomy and silhouette requirement") && client.includes("morphology.instructions"), "AI prompt follows form-specific morphology rules");
+assert.ok(client.includes("hand-painted 2D natural-history field-guide illustration") && client.includes("Strict medium and style lock: 2D illustration only") && client.includes("no 3D render"), "AI creature portraits use a high-quality 2D illustration style");
 assert.ok(!client.includes("two open palms with individually separated fingers"), "AI prompt does not force all species into humanoid anatomy");
 assert.ok(client.includes("function createVariation"), "the legacy variation helper remains available but is not exposed for the shared planet portrait");
 assert.ok(client.includes("getCachedPortraitForSpecimen") && client.includes("record.source!=='ai'"), "only actual AI portraits are surfaced as generated game-card art");
@@ -114,6 +115,6 @@ assert.ok(read("planet-commerce-ui.js").includes("if(client.hasSession())setTime
 assert.ok(client.includes("limbCount:v[1]<.16?0:v[1]<.34?2:v[1]<.62?4:v[1]<.82?6:8"), "genome modules encode five locomotion plans instead of defaulting nearly every species to four limbs");
 assert.ok(client.includes("family==='biped'") && client.includes("family==='multi-limbed'") && client.includes("family==='limbless'") && client.includes("family==='winged'||family==='draconic'"), "offline renderer has separate biped, multi-limbed, limbless and winged silhouettes");
 assert.ok(client.includes("Species-to-species diversity rule:"), "online prompt requires clearly distinct species silhouettes");
-assert.ok(client.includes("planet-portrait-v7-shared-planet"), "portrait cache invalidates previous repetitive images");
+assert.ok(client.includes("planet-portrait-v8-flat-2d-natural-history"), "portrait cache invalidates previous repetitive images");
 
 console.log("PLANET image-generation contract passed: online API safety, offline genome-driven generation, Android packaging, PWA cache and syntax wiring.");
