@@ -1,4 +1,5 @@
 name: Build PLANET Android app
+# Temporary feature-branch CI validation; remove after this run.
 
 on:
   push:
