@@ -83,8 +83,8 @@ assert.ok(client.includes("Portrait unlocks above mouse size"), "the size gate i
 assert.ok(html.includes("شتاب تکامل ژنوم زمین در سیارهٔ خریداری‌شده فعال است"), "the HUD explains the purchased-world evolution boost");
 
 assert.ok(
-  client.includes("profile=window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(s,s.traits)") &&
-  client.includes("return !(profile&&profile.nonAnimal)") &&
+  client.includes("window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(species,p)") &&
+  client.includes("return portraitTraits(s).nonAnimal") &&
   morphology.includes('family="photosynthetic-colony"') &&
   morphology.includes('family="filamentous"') &&
   morphology.includes("nonAnimal=true") &&
