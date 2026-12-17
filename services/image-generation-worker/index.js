@@ -118,8 +118,8 @@ export default {
     const payload = {
       model: model,
       prompt: prompt,
-      size: "1024x1024",
-      quality: "medium",
+      size: "1536x1024",
+      quality: "high",
       output_format: "png",
       n: 1,
       moderation: "auto",
