@@ -123,7 +123,7 @@
     const improvedFitness=Math.min(1,Math.max(fitnessA,fitnessB)+.02+randomFor(state)*.075);
     const child={id,parentId:parentA.id||null,secondParentId:parentB.id||null,name:"گونهٔ ترکیبی "+String(id).padStart(3,"0"),dna,lineageDNA:dna,
       habitat:parentA.habitat||parentB.habitat||"land",population:40+Math.floor(randomFor(state)*160),generation,age:0,fitness:improvedFitness,
-      births:0,deaths:0,speciationCooldown:0,traits,form:inferForm(parentA.habitat||parentB.habitat||"land",traits),bodyLengthCm,special,rarityScore:Math.min(100,62+divergence+randomFor(state)*28),
+      births:0,deaths:0,speciationCooldown:0,traits,form:inferForm(parentA.habitat||parentB.habitat||"land",traits,parentA.form||parentB.form||""),bodyLengthCm,special,rarityScore:Math.min(100,62+divergence+randomFor(state)*28),
       originWorldType:"alien",extinct:false,trophicRole:Life.roleForSpecies({id,traits}),marketEligible:false};
     child.marketEligible=Life.isMarketEligible(child);state.species.push(child);
     if(replacedSpecies)child.replacedSpeciesId=replacedSpecies.id;
