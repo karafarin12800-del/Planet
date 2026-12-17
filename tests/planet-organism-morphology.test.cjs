@@ -13,7 +13,7 @@ const cases=[
  [specimen("insectoid","land",{limbCount:6,segmentCount:9,wingSpan:1.4}),"insectoid-winged"],
  [specimen("insectoid","land",{limbCount:6,segmentCount:9,armorCoverage:.9,hornLength:1.1}),"insectoid-armored"],
  [specimen("arachnid","land",{limbCount:8,segmentCount:4}),"arachnid"],
- [specimen("insectoid","land",{limbCount:6,segmentCount:9}),"insectoid"],
+ [specimen("insectoid","land",{limbCount:6,segmentCount:9}),"segmented-arthropod"],
  [specimen("serpentine","land",{limbCount:0,tailLength:2}),"serpentine"],
  [specimen("digital-motile-form","land",{limbCount:4}),"quadruped"],
  [specimen("digital-multicellular","land",{limbCount:2}),"biped"],
