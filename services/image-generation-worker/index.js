@@ -1,6 +1,6 @@
-/* Cloudflare Worker: keeps provider credentials off the public PLANET client.
- * Required secrets: OPENAI_API_KEY, PLANET_ACCESS_CODE.
- * Add Cloudflare edge rate limiting before exposing this endpoint publicly.
+/* PLANET image Worker: Cloudflare Workers AI only; no R2 or external provider key required.
+ * Required secret: PLANET_ACCESS_CODE. Bind Workers AI as AI.
+ * The app stores generated portraits in its per-device IndexedDB cache.
  */
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://karafarin12800-del.github.io",
@@ -9,6 +9,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 const WINDOW_MS = 5 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 3;
 const requestWindows = new Map();
+const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-dev";
 
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), {
@@ -37,8 +38,7 @@ function getAllowedOrigin(request, env) {
     return { origin, allowed: true };
   }
   const configured = String(env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
-  const allowed = new Set(DEFAULT_ALLOWED_ORIGINS.concat(configured));
-  return { origin, allowed: allowed.has(origin) };
+  return { origin, allowed: new Set(DEFAULT_ALLOWED_ORIGINS.concat(configured)).has(origin) };
 }
 function consumeRateLimit(ip) {
   const now = Date.now();
@@ -62,59 +62,77 @@ function sameSecret(a, b) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+function isNonAnimal(form, diet) {
+  const value = (String(form || "") + " " + String(diet || "")).toLowerCase();
+  return String(diet || "").toLowerCase() === "photosynthetic" ||
+    /(plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony)/i.test(value);
+}
+function getMimeType(base64) {
+  if (base64.startsWith("iVBOR")) return "image/png";
+  if (base64.startsWith("/9j/")) return "image/jpeg";
+  if (base64.startsWith("UklGR")) return "image/webp";
+  return "image/png";
+}
+function hashSeed(hex) {
+  return Number.parseInt(hex.slice(0, 8), 16) >>> 0;
+}
 
 export default {
   async fetch(request, env) {
     const gate = getAllowedOrigin(request, env);
     const headers = corsHeaders(gate.origin, gate.allowed);
-    if (!gate.allowed) return json({ error: "Origin not allowed. Add the site's exact origin to ALLOWED_ORIGINS." }, 403, {});
+    if (!gate.allowed) return json({ error: "Origin not allowed. Add the exact app origin to ALLOWED_ORIGINS." }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    const url = new URL(request.url);
 
+    const url = new URL(request.url);
     if (request.method === "GET" && url.pathname.endsWith("/health")) {
       return json({
         service: "PLANET AI image generation",
-        configured: Boolean(env.OPENAI_API_KEY && env.PLANET_ACCESS_CODE && env.ORGANISM_IMAGES),
-        persistentCacheAvailable: Boolean(env.ORGANISM_IMAGES),
-        providerKeyPresent: Boolean(env.OPENAI_API_KEY),
-        accessCodePresent: Boolean(env.PLANET_ACCESS_CODE)
+        configured: Boolean(env.AI && env.PLANET_ACCESS_CODE),
+        aiBindingPresent: Boolean(env.AI),
+        accessCodePresent: Boolean(env.PLANET_ACCESS_CODE),
+        model: String(env.IMAGE_MODEL || DEFAULT_MODEL),
+        imageSize: String(env.IMAGE_WIDTH || "1024") + "x" + String(env.IMAGE_HEIGHT || "1024"),
+        imageSteps: Number(env.IMAGE_STEPS || 25),
+        cloudImageStorage: false,
+        deviceCache: "IndexedDB"
       }, 200, headers);
     }
-    if (request.method !== "POST") return json({ error: "Use POST to generate one image, or GET /health to inspect configuration." }, 405, headers);
-    if (!env.OPENAI_API_KEY || !env.PLANET_ACCESS_CODE || !env.ORGANISM_IMAGES) {
-      return json({ error: "The Worker needs OPENAI_API_KEY and PLANET_ACCESS_CODE secrets plus the ORGANISM_IMAGES R2 bucket binding." }, 503, headers);
+    if (request.method !== "POST" || (url.pathname !== "/" && url.pathname !== "/generate")) {
+      return json({ error: "Use POST /generate to create one portrait, or GET /health to inspect configuration." }, 405, headers);
+    }
+    if (!env.AI || typeof env.AI.run !== "function" || !env.PLANET_ACCESS_CODE) {
+      return json({ error: "The Worker needs its Workers AI binding (AI) and PLANET_ACCESS_CODE secret." }, 503, headers);
     }
     const accessCode = request.headers.get("X-Planet-Access-Code") || "";
     if (!sameSecret(accessCode, String(env.PLANET_ACCESS_CODE))) {
-      return json({ error: "Access denied. Check the Worker access code in the app settings." }, 401, headers);
+      return json({ error: "Access denied. Check the Worker access code in PLANET settings." }, 401, headers);
     }
-
     const length = Number(request.headers.get("Content-Length") || 0);
     if (length > 24000) return json({ error: "The prompt request is too large. Shorten the image description." }, 413, headers);
+
     let body;
     try { body = await request.json(); } catch (_) { return json({ error: "Invalid JSON request." }, 400, headers); }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) return json({ error: "An image prompt is required." }, 400, headers);
     if (prompt.length > 12000) return json({ error: "The prompt is longer than the supported limit." }, 413, headers);
     const genome = typeof body.genome === "string" ? body.genome.toUpperCase() : "";
-    if (!/^[ACGT]{1,100000}$/.test(genome)) return json({ error: "A valid digital genome is required for a persistent organism image." }, 400, headers);
-    const cacheIdentity = typeof body.cacheIdentity === "string" && /^[a-f0-9]{8,128}$/i.test(body.cacheIdentity) ? body.cacheIdentity.toLowerCase() : genome;
-    const model = String(env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst").trim();
-    const requestedQuality = String(env.OPENAI_IMAGE_QUALITY || "xhigh").trim().toLowerCase();
-    const requestedSize = String(env.OPENAI_IMAGE_SIZE || "1536x1536").trim().toLowerCase();
-    const requestedComplexity = String(env.OPENAI_IMAGE_COMPLEXITY || "high").trim().toLowerCase();
-    const quality = ["low", "medium", "high", "xhigh", "max", "auto"].includes(requestedQuality) ? requestedQuality : "xhigh";
-    const size = ["1024x1024", "1536x1536", "1536x1024", "1024x1536"].includes(requestedSize) ? requestedSize : "1536x1536";
-    const complexity = ["low", "medium", "high"].includes(requestedComplexity) ? requestedComplexity : "high";
-    const cacheMaterial = [cacheIdentity, prompt, model, size, quality, complexity].join("|");
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cacheMaterial));
-    const genomeHash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
-    const cacheKey = "genomes/" + genomeHash + ".png";
-    const cachedImage = await env.ORGANISM_IMAGES.get(cacheKey);
-    if (cachedImage) {
-      const metadata = cachedImage.customMetadata || {};
-      return json({ imageBase64: await cachedImage.text(), mimeType: "image/png", model: metadata.model || model, quality: metadata.quality || quality, size: metadata.size || size, complexity: metadata.complexity || complexity, genomeHash, cached: true, provenance: "persistent-genome-image-cache" }, 200, headers);
+    if (!/^[ACGT]{1,100000}$/.test(genome)) return json({ error: "A valid digital genome is required." }, 400, headers);
+    if (body.special !== true || Number(body.bodyLengthCm) <= 10) {
+      return json({ error: "Only unlocked special animal portraits larger than 10 cm can be generated." }, 403, headers);
     }
+    if (isNonAnimal(body.form, body.diet)) {
+      return json({ error: "Botanical and filamentous organisms remain in the biosphere and do not receive animal portraits." }, 422, headers);
+    }
+
+    const model = String(env.IMAGE_MODEL || DEFAULT_MODEL).trim();
+    if (model !== DEFAULT_MODEL && model !== "@cf/black-forest-labs/flux-2-klein-9b") {
+      return json({ error: "The configured image model is not on the PLANET allowlist." }, 500, headers);
+    }
+    const steps = Math.max(20, Math.min(35, Number.parseInt(env.IMAGE_STEPS || "25", 10) || 25));
+    const width = Math.max(768, Math.min(1536, Number.parseInt(env.IMAGE_WIDTH || "1024", 10) || 1024));
+    const height = Math.max(768, Math.min(1536, Number.parseInt(env.IMAGE_HEIGHT || "1024", 10) || 1024));
+    const guidance = Math.max(1, Math.min(8, Number.parseFloat(env.IMAGE_GUIDANCE || "4.5") || 4.5));
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const rate = consumeRateLimit(ip);
     if (!rate.allowed) {
@@ -122,57 +140,49 @@ export default {
         Object.assign({}, headers, { "Retry-After": String(rate.retryAfter) }));
     }
 
-    const payload = {
-      model: model,
-      prompt: prompt,
-      size: size,
-      quality: quality,
-      complexity: complexity,
-      output_format: "png",
-      n: 1,
-      moderation: "auto",
-      safety_identifier: genomeHash
-    };
-    let providerResponse;
+    const cacheIdentity = typeof body.cacheIdentity === "string" && /^[a-f0-9]{8,128}$/i.test(body.cacheIdentity)
+      ? body.cacheIdentity.toLowerCase() : genome;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cacheIdentity + "|" + prompt + "|" + model));
+    const genomeHash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+    const seed = hashSeed(genomeHash);
+
+    const form = new FormData();
+    form.set("prompt", prompt);
+    form.set("steps", String(steps));
+    form.set("width", String(width));
+    form.set("height", String(height));
+    form.set("guidance", String(guidance));
+    form.set("seed", String(seed));
+    const multipartRequest = new Request("https://planet-image-worker.invalid/", { method: "POST", body: form });
+    const contentType = multipartRequest.headers.get("content-type") || "multipart/form-data";
+
+    let result;
     try {
-      providerResponse = await fetch("https://api.openai.com/v1/images/generations", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.OPENAI_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
+      result = await env.AI.run(model, {
+        multipart: {
+          body: multipartRequest.body,
+          contentType: contentType
+        }
       });
     } catch (_) {
-      return json({ error: "Could not reach the image-generation provider. Check the Worker network and provider availability." }, 502, headers);
+      return json({ error: "Cloudflare Workers AI could not generate this portrait. Check Workers AI availability and account usage, then try again." }, 502, headers);
     }
-    let result;
-    try { result = await providerResponse.json(); } catch (_) { result = {}; }
-    if (!providerResponse.ok) {
-      const providerCode = result && result.error && result.error.code ? String(result.error.code) : "";
-      const providerMessage = result && result.error && result.error.message ? String(result.error.message) : "";
-      let message = "The image provider returned an error (HTTP " + providerResponse.status + ").";
-      if (providerResponse.status === 429) message = "The provider rate limit or billing quota was reached. Check the API account quota and try again later.";
-      else if (providerResponse.status === 401 || providerResponse.status === 403) message = "The provider rejected its API key or account access. Check the server-side API key and model access.";
-      else if (/moderation|safety/i.test(providerCode + " " + providerMessage)) message = "The provider declined this prompt under its image safety rules. Revise the prompt and try again.";
-      return json({ error: message, providerStatus: providerResponse.status }, providerResponse.status === 429 ? 429 : 502, headers);
+    const imageBase64 = result && typeof result.image === "string" ? result.image : "";
+    if (!imageBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+      return json({ error: "Workers AI returned no valid encoded image." }, 502, headers);
     }
-    const first = result && Array.isArray(result.data) ? result.data[0] : null;
-    if (!first || typeof first.b64_json !== "string" || !first.b64_json) {
-      return json({ error: "The image provider returned no encoded image. Check provider API compatibility." }, 502, headers);
-    }
-    await env.ORGANISM_IMAGES.put(cacheKey, first.b64_json, { httpMetadata: { contentType: "text/plain" }, customMetadata: { genomeHash, model: model, quality: quality, size: size, complexity: complexity, mimeType: "image/png", variation: String(body.variation || "primary-v2").slice(0, 80) } });
     return json({
-      imageBase64: first.b64_json,
-      mimeType: "image/png",
+      imageBase64: imageBase64,
+      mimeType: getMimeType(imageBase64),
       model: model,
-      quality: quality,
-      size: size,
-      complexity: complexity,
+      quality: "high-fidelity",
+      width: width,
+      height: height,
+      steps: steps,
       generatedAt: new Date().toISOString(),
       genomeHash: genomeHash,
       cached: false,
-      provenance: "image-model-generated; conditioned on user-supplied digital phenotype prompt"
+      provenance: "cloudflare-workers-ai-generated; conditioned on the game's illustrative digital phenotype"
     }, 200, headers);
   }
 };
