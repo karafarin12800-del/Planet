@@ -55,9 +55,9 @@
     if(!species||!Number.isFinite(Number(species.id)))throw new Error("گونهٔ معتبر انتخاب نشده است.");
     const dna=String(species.dna||species.lineageDNA||"").toUpperCase();
     if(!dna||!/^[ACGT]+$/.test(dna))throw new Error("ژنوم موجود معتبر نیست.");
-    if(isNonCreatureForm(species.form,species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic"))throw new Error("گیاهان و موجودات رشته‌ای در کلکسیون جانوری و بازار موجودات ثبت نمی‌شوند.");
     const sourceSize=finite(species.bodyLengthCm,species.traits&&species.traits.estimatedBodyLengthCm||((species.traits&&species.traits.estimatedBodyLengthMm||0)/10),0,6000);
     if(sourceSize<=2)throw new Error("موجودات میکروسکوپی و موجودات ۲ سانتی‌متر یا کوچک‌تر وارد کلکسیون نمی‌شوند.");
+    if(isNonCreatureForm(species.form,species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic"))throw new Error("گیاهان و موجودات رشته‌ای در کلکسیون جانوری و بازار موجودات ثبت نمی‌شوند.");
     if(species.special!==true)throw new Error("گونه‌های پایه و مشترک برای همهٔ بازیکنان قابل‌فروش نیستند؛ فقط گونهٔ ویژه پس از تکامل مجاز است.");
     const originWorldType=species.originWorldType==="earth"||worldId==="earth"||worldId==="system-01-p1"?"earth":"alien";
     const requiredSize=originWorldType==="earth"?EARTH_MIN_MARKET_SIZE_CM:ALIEN_MIN_MARKET_SIZE_CM;
