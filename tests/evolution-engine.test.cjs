@@ -86,14 +86,20 @@ function rendererCounts(form) {
   engine.drawOrganism(ctx, { form, traits: p1, appearance: p1.appearance }, agent, 40, 40, 12, 1, 1);
   return counts;
 }
-const visualForms = ["microbe","fish","amphibian","bird","sauropod","theropod","armoredDino","mammal","humanoid","insect","tree","fungus"];
+const visualForms = ["microbe","fish","amphibian","bird","sauropod","theropod","armoredDino","mammal","humanoid","insect","tree","fungus",
+  "digital-multicellular","digital-filament","digital-photosynthetic-colony","digital-motile-form"];
 const visualSignatures = visualForms.map(form => {
   const counts = rendererCounts(form);
   assert.ok((counts.beginPath || 0) > 0, form + " must produce visible paths");
   assert.ok((counts.fill || 0) > 0 || (counts.stroke || 0) > 0, form + " must draw non-empty shapes");
   return JSON.stringify(counts);
 });
-assert.ok(new Set(visualSignatures).size >= 7, "distinct body plans must render as different shapes rather than one generic cell");
+assert.ok(new Set(visualSignatures).size >= 10, "distinct body plans must render as different shapes rather than one generic cell");
+for (const form of ["digital-multicellular","digital-filament","digital-photosynthetic-colony","digital-motile-form"]) {
+  const counts = rendererCounts(form);
+  assert.ok((counts.beginPath || 0) > 0 && ((counts.fill || 0) > 0 || (counts.stroke || 0) > 0),
+    form + " must have its own visible morphology branch");
+}
 
 assert.equal(engine.selfTest().ok, true);
 console.log("Planet evolution engine tests passed:", engine.selfTest());

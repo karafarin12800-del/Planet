@@ -33,18 +33,18 @@
 `;
   document.head.appendChild(style);
   const overlay=document.createElement('div'); overlay.id='planet-image-generator'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true');
-  overlay.innerHTML='<section id="planet-image-card"><header id="planet-image-head"><h2 id="planet-image-title">تولید تصویر مولد از ژنوم و محیط</h2><button id="planet-image-close" type="button">بستن ×</button></header><p id="planet-image-intro"></p><div id="planet-image-species"></div><div id="planet-image-layout"><div id="planet-image-result"><div id="planet-image-placeholder">تصویر تازهٔ تولیدشده اینجا نمایش داده می‌شود.</div><img id="planet-image-output" alt="تصویر تولیدشدهٔ جاندار در سیارهٔ ژنتیکی"><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-download" type="button" disabled>ذخیرهٔ تصویر</button></div></div><div id="planet-image-controls"><label>توصیف مورد استفاده برای تصویرسازی<textarea id="planet-image-prompt" spellcheck="false"></textarea></label><div class="planet-img-actions"><button class="planet-img-action primary" id="planet-image-generate" type="button">تولید تصویر جدید</button><button class="planet-img-action" id="planet-image-variation" type="button">تنوع تازه</button></div><div id="planet-image-status" aria-live="polite"></div><details id="planet-image-settings"><summary>تنظیم سرویس تولید تصویر</summary><p>نشانی Worker و کد دسترسی را وارد کن. کلید اصلی سرویس تولید تصویر فقط باید در Secrets سمت سرور باشد؛ آن را در این صفحه وارد نکن.</p><label>نشانی سرویس HTTPS<input id="planet-image-endpoint" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" autocomplete="url"></label><label>کد دسترسی Worker<input id="planet-image-access" type="password" placeholder="کدی که روی Worker تنظیم کرده‌ای" autocomplete="off"></label><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-save-settings" type="button">ذخیرهٔ تنظیمات روی این دستگاه</button></div><p>تولید واقعی تصویر به اینترنت و سرویس API نیاز دارد و ممکن است هزینه داشته باشد. تا وقتی سرویس تنظیم نشده باشد، تصویر مولد اجرا نمی‌شود.</p></details></div></div></section>';
+  overlay.innerHTML='<section id="planet-image-card"><header id="planet-image-head"><h2 id="planet-image-title">تولید تصویر مولد از ژنوم و محیط</h2><button id="planet-image-close" type="button">بستن ×</button></header><p id="planet-image-intro"></p><div id="planet-image-species"></div><div id="planet-image-layout"><div id="planet-image-result"><div id="planet-image-placeholder">تصویر تازهٔ تولیدشده اینجا نمایش داده می‌شود.</div><img id="planet-image-output" alt="تصویر تولیدشدهٔ جاندار در سیارهٔ ژنتیکی"><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-download" type="button" disabled>ذخیرهٔ تصویر</button></div></div><div id="planet-image-controls"><label>توصیف مورد استفاده برای تصویرسازی<textarea id="planet-image-prompt" spellcheck="false"></textarea></label><div class="planet-img-actions"><button class="planet-img-action primary" id="planet-image-generate" type="button">تولید / نمایش تصویر اصلی با هوش مصنوعی</button><button class="planet-img-action" id="planet-image-variation" type="button">تنوع تازه با هوش مصنوعی</button><button class="planet-img-action" id="planet-image-offline" type="button">طرح سادهٔ محلی</button></div><div id="planet-image-status" aria-live="polite"></div><details id="planet-image-settings"><summary>تنظیم سرویس تولید تصویر</summary><p>نشانی Worker و کد دسترسی را وارد کن. کلید اصلی سرویس تولید تصویر فقط باید در Secrets سمت سرور باشد؛ آن را در این صفحه وارد نکن.</p><label>نشانی سرویس HTTPS<input id="planet-image-endpoint" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" autocomplete="url"></label><label>کد دسترسی Worker<input id="planet-image-access" type="password" placeholder="کدی که روی Worker تنظیم کرده‌ای" autocomplete="off"></label><div class="planet-img-actions"><button class="planet-img-action" id="planet-image-save-settings" type="button">ذخیرهٔ تنظیمات روی این دستگاه</button></div><p>تولید واقعی تصویر به اینترنت، Worker فعال و اعتبار API نیاز دارد و ممکن است هزینه داشته باشد. طرح محلی یک تصویر هندسی ساده است و تصویر هوش مصنوعی محسوب نمی‌شود.</p></details></div></div></section>';
   document.body.appendChild(overlay);
   const endpointInput=$('planet-image-endpoint'), accessInput=$('planet-image-access'), promptInput=$('planet-image-prompt');
   const statusNode=$('planet-image-status'), output=$('planet-image-output'), placeholder=$('planet-image-placeholder');
-  const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), downloadButton=$('planet-image-download');
+  const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), offlineButton=$('planet-image-offline'), downloadButton=$('planet-image-download');
   function loadSettings(){try{endpointInput.value=localStorage.getItem(ENDPOINT_KEY)||'';accessInput.value=localStorage.getItem(ACCESS_KEY)||'';}catch(_){}}
   function setStatus(message,error){statusNode.textContent=String(message||'');statusNode.classList.toggle('error',!!error);}
-  const IMAGE_DB='planet-genome-image-cache-v1',IMAGE_STORE='images';
+  const IMAGE_DB='planet-genome-image-cache-v2',IMAGE_STORE='images';
   function openImageDB(){return new Promise(resolve=>{if(!window.indexedDB){resolve(null);return;}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE,{keyPath:'genomeHash'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});}
   async function readImageCache(hash){const db=await openImageDB();if(!db)return null;return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).get(hash);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);});}
   async function writeImageCache(hash,dataUrl,source){const db=await openImageDB();if(!db)return false;return new Promise(resolve=>{const tx=db.transaction(IMAGE_STORE,'readwrite');tx.objectStore(IMAGE_STORE).put({genomeHash:hash,dataUrl,source,createdAt:Date.now()});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);});}
-  async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(dna));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<dna.length;i++){h^=dna.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+  async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,'');const context=[dna,String(species&&species.form||''),String(species&&species.habitat||''),String(species&&species.ageMa||''),String(species&&species.generation||'')].join('|');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(context));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<context.length;i++){h^=context.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   function showCachedImage(record){if(!record||!record.dataUrl)return;generated=record.dataUrl;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;setStatus(record.source==='ai'?tr('تصویر ثابت همین ژنوم از حافظهٔ دائمی بارگذاری شد.','The permanent image for this genome was loaded.'):tr('تصویر رویه‌ای ثابت این ژنوم بارگذاری شد؛ برای ارتقا به تصویر هوش مصنوعی، سرویس را تنظیم کن.','The fixed procedural image for this genome was loaded; configure the AI service to upgrade it.'));}
   function saveSettings(){
     const endpoint=endpointInput.value.trim().replace(/\/+$/,'');
@@ -54,7 +54,7 @@
   }
   function getSpecies(id){if(!window.PlanetLifeAPI||typeof window.PlanetLifeAPI.getSpeciesSnapshot!=='function')return null;return window.PlanetLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id))||null;}
   function formName(form){
-    const map={microbe:['میکروب‌مانند','microbe-like'],bacterium:['باکتری‌مانند','bacterium-like'],fish:['آبزی با فرم ماهی‌مانند','fish-like aquatic'],aquatic:['آبزی','aquatic'],amphibian:['دوزیست‌مانند','amphibian-like'],fungus:['قارچ‌مانند','fungus-like'],plant:['گیاه‌مانند','plant-like'],tree:['درخت‌مانند','tree-like'],dinosaur:['خزنده‌مانند','reptile-like'],theropod:['دوپای خزنده‌مانند','bipedal reptile-like'],sauropod:['بدن بزرگ و گردن/دم بلند','large-bodied, long-necked, long-tailed'],bird:['پرنده‌مانند','bird-like'],mammal:['پستاندارمانند','mammal-like'],humanoid:['دوپای انسان‌مانند','humanoid biped-like']};
+    const map={microbe:['میکروب‌مانند','microbe-like'],bacterium:['باکتری‌مانند','bacterium-like'],fish:['آبزی با فرم ماهی‌مانند','fish-like aquatic'],aquatic:['آبزی','aquatic'],amphibian:['دوزیست‌مانند','amphibian-like'],fungus:['قارچ‌مانند','fungus-like'],plant:['گیاه‌مانند','plant-like'],tree:['درخت‌مانند','tree-like'],dinosaur:['خزنده‌مانند','reptile-like'],theropod:['دوپای خزنده‌مانند','bipedal reptile-like'],sauropod:['بدن بزرگ و گردن/دم بلند','large-bodied, long-necked, long-tailed'],bird:['پرنده‌مانند','bird-like'],mammal:['پستاندارمانند','mammal-like'],humanoid:['دوپای انسان‌مانند','humanoid biped-like'], 'digital-multicellular':['جاندار چندبافتی دیجیتال','digital multicellular organism'], 'digital-filament':['جاندار رشته‌ای یا شاخه‌ای','filamentous or branching digital organism'], 'digital-photosynthetic-colony':['کلونی فتوسنتزی','photosynthetic digital colony'], 'digital-motile-form':['جاندار متحرک ساحلی','motile shoreline digital organism']};
     return map[String(form||'').toLowerCase()]?.[lang()?1:0]||String(form||'unknown');
   }
   function colourName(hue){const h=((Math.round(Number(hue)||0)%360)+360)%360;if(h<15||h>=345)return tr('قرمز تا سرخابی','red to magenta');if(h<42)return tr('نارنجی/کهربایی','orange/amber');if(h<68)return tr('زرد/طلایی','yellow/gold');if(h<155)return tr('سبز تا زیتونی','green to olive');if(h<195)return tr('فیروزه‌ای/سبزآبی','turquoise/teal');if(h<245)return tr('آبی','blue');if(h<290)return tr('بنفش','violet');return tr('ارغوانی/صورتی','purple/pink');}
@@ -77,27 +77,78 @@
     const temp=Number(p.preferredTemperatureC);
     return{habitat:habitat,ageMa:age,setting:setting,stage:stage,temperature:Number.isFinite(temp)?temp.toFixed(1)+'°C':tr('نامعلوم','unspecified')};
   }
+  function morphologyDescription(form,a){
+    const key=String(form||'unknown').toLowerCase();
+    const base={
+      microbe:'Microscopic single-cell or compact microbial-colony body plan. Use a distinct rod, oval, spiral or irregular cell envelope, with fine pili or flagella only when the appendage traits support them. Never give it a vertebrate torso, human face or mammal legs.',
+      aquatic:'Fully aquatic, hydrodynamic body plan with a clear front-to-back axis. Convert the modeled appendage count into fins, paddles or undulating lobes, not walking legs. Show a functional tail or propulsion surface and aquatic surface texture.',
+      'digital-filament':'Filamentous or branching modular organism made from repeated connected units. Its silhouette must be long, branched, ribbon-like or colony-like rather than a central mammalian torso. No humanoid face, no default four-legged animal body.',
+      'digital-photosynthetic-colony':'Photosynthetic multicellular colony with several stems, fronds, blades or layered leaf-like structures emerging from an anchored base. It must read as plant-like life, not an animal: no eyes, face, muzzle or walking legs.',
+      'digital-multicellular':'Differentiated non-human multicellular organism. Build a distinctive body plan from the explicit proportions and appendage count below; do not default to a dog, horse, dinosaur or humanoid silhouette. Preserve unusual proportions rather than normalizing them into a familiar animal.',
+      'digital-motile-form':'Motile shoreline or intertidal organism adapted to wet sediment. Use a low, articulated or flattened body with the modeled number of flexible crawling, paddling or gliding appendages. Avoid a generic mammalian head-and-torso silhouette.'
+    };
+    const number=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
+    const length=number(a.bodyLength,.9),width=number(a.bodyWidth,.7),height=number(a.bodyHeight,.6);
+    const head=number(a.headSize,.5),eye=number(a.eyeSize,.5),limbs=Math.round(number(a.limbCount,0));
+    const tail=number(a.tailLength,.3),append=number(a.wingSpan||a.appendageLength,.2);
+    const armor=number(a.armorCoverage,0),segments=Math.round(number(a.segmentCount,3));
+    const symmetry=number(a.symmetry,.7),neck=number(a.neckLength,0);
+    const horn=number(a.hornLength,0),frill=number(a.frillSize,0),crest=number(a.crestHeight,0);
+    const bodyWords=length>1.3?'strongly elongated body':length<.78?'compact short body':'balanced medium-length body';
+    const widthWords=width>1.05?'broad, wide body':width<.58?'narrow, slender body':'moderately wide body';
+    const heightWords=height>1.0?'tall deep-bodied profile':height<.48?'low, flattened profile':'medium-depth profile';
+    const headWords=head>0.88?'large distinct sensory/front region':head<.38?'very small or reduced head region':'moderately differentiated front region';
+    const eyeWords=eye>.82?'prominent lateral sensory eyes':eye<.24?'reduced or nearly invisible sensory organs':'small non-human sensory spots';
+    const limbWords=limbs<=0?'zero true limbs; movement must use cilia, body waves, glide surfaces or other non-leg propulsion':
+      limbs===2?'exactly one paired set of two appendages':
+      limbs===4?'exactly two paired sets of four appendages':
+      limbs===6?'exactly three paired sets of six appendages':'exactly '+limbs+' appendages; do not add extra limbs';
+    const tailWords=tail>1.25?'long, visually prominent posterior tail':tail<.28?'no visible tail or only a tiny rear extension':'moderate posterior extension';
+    const appendWords=append>1.05?'large broad lateral fins, frills or wing-like surfaces':append<.36?'small reduced lateral appendages':'moderate lateral appendages';
+    const armorWords=armor>.68?'heavy overlapping armor plates or hard surface shields':armor<.22?'soft, smooth or flexible outer tissue':'patchy protective plates and exposed flexible tissue';
+    const symmetryWords=symmetry>.88?'strong radial or near-radial symmetry':symmetry<.60?'deliberately asymmetric or irregular symmetry':'clear bilateral symmetry';
+    const surfaceNames=['smooth moist surface','fine granular texture','overlapping plates or scales','ridged fibrous surface','porous or segmented shell-like surface'];
+    const patternNames=['subtle mottling','small spots','broad bands','reticulated markings','longitudinal stripes','ring-shaped markings','high-contrast irregular patches'];
+    const surface=surfaceNames[Math.abs(Math.round(number(a.surface,0)))%surfaceNames.length];
+    const pattern=patternNames[Math.abs(Math.round(number(a.pattern,0)))%patternNames.length];
+    const structures=[
+      neck>.95?'pronounced extended neck':neck<.24?'short or absent neck':'moderate neck',
+      horn>.55?'visible horns or hard projections':'no oversized horns',
+      frill>.62?'large frills or display membranes':'restrained frills',
+      crest>.78?'raised crest or dorsal ridge':'low or subtle crest'
+    ].join(', ');
+    return[
+      base[key]||'Original non-human digital life-form with an unconventional silhouette. Follow every body proportion and appendage constraint below; do not use a stock animal template.',
+      bodyWords+', '+widthWords+', '+heightWords+', '+headWords+', '+eyeWords+'.',
+      limbWords+'. '+tailWords+'. '+appendWords+'.',
+      armorWords+'. '+symmetryWords+'.',
+      'Surface material: '+surface+'. Pattern: '+pattern+'. Distinctive structures: '+structures+'.'
+    ].join(' ');
+  }
   function buildPrompt(s,variation){
     const p=getPhenotype(s)||{},a=p.appearance||{},dna=String(s.dna||'').toUpperCase().replace(/[^ACGT]/g,''),signals=Array.isArray(p.signals)?p.signals:[];
     const env=envDescription(s,p),signalList=signals.slice(0,8).map((v,i)=>'module '+(i+1)+': '+pct(v)+'%').join(', ');
-    const shape=['body-length index '+Number(a.bodyLength||0).toFixed(2),'body-width index '+Number(a.bodyWidth||0).toFixed(2),'body-height index '+Number(a.bodyHeight||0).toFixed(2),
-      'head-proportion index '+Number(a.headSize||0).toFixed(2),'limb count '+(Number.isFinite(Number(a.limbCount))?a.limbCount:'variable'),
-      'limb-length index '+Number(a.limbLength||0).toFixed(2),'tail-length index '+Number(a.tailLength||0).toFixed(2),
-      'wing/appendage span index '+Number(a.wingSpan||a.appendageLength||0).toFixed(2),'rigid-surface/armor coverage '+pct(a.armorCoverage)+'%',
-      'eye-size index '+Number(a.eyeSize||0).toFixed(2),'pattern code '+Number(a.pattern||0)+', stripe count '+Number(a.stripeCount||0),
-      'segment count '+Number(a.segmentCount||0),'digital palette hue '+Number(a.hue||0)+' degrees ('+colourName(a.hue)+')','surface code '+Number(a.surface||0)].join('; ');
+    const morphology=morphologyDescription(s.form,a);
+    const shape=['body length '+Number(a.bodyLength||0).toFixed(2),'body width '+Number(a.bodyWidth||0).toFixed(2),'body height '+Number(a.bodyHeight||0).toFixed(2),
+      'head-size '+Number(a.headSize||0).toFixed(2),'appendage count '+(Number.isFinite(Number(a.limbCount))?a.limbCount:'not specified'),
+      'appendage length '+Number(a.limbLength||0).toFixed(2),'tail length '+Number(a.tailLength||0).toFixed(2),
+      'lateral span '+Number(a.wingSpan||a.appendageLength||0).toFixed(2),'armor coverage '+pct(a.armorCoverage)+'%',
+      'eye-size '+Number(a.eyeSize||0).toFixed(2),'pattern '+Number(a.pattern||0)+', stripe count '+Number(a.stripeCount||0),
+      'segment count '+Number(a.segmentCount||0),'palette hue '+Number(a.hue||0)+' degrees ('+colourName(a.hue)+')','surface code '+Number(a.surface||0)].join('; ');
     const evidence=s.genomeStatus==='reference-proxy'&&s.referenceGenome&&s.referenceGenome.accession?
       'Imported accession linked in the app: '+s.referenceGenome.accession+'. It is handled as a proxy and not a validated direct anatomy prediction.':
       'Digital genome length: '+dna.length+' bases; GC content '+(100*((dna.match(/[GC]/g)||[]).length/Math.max(1,dna.length))).toFixed(1)+'%; eight synthetic sequence modules ('+signalList+').';
     return[
-      'Generate one original, high-detail scientific natural-history image of a newly generated organism. The pixels must be newly synthesized by the image model, not a preloaded species picture, diagram, icon, collage, or primitive geometric shapes.',
-      'Organism label: '+String(s.name||('Organism '+s.id))+'. Broad digital form hint: '+formName(s.form)+'. Use it as a loose constraint, not as a stock-animal template.',
-      'Sequence-derived illustrative morphology constraints: '+shape+'.',
-      'Environment from the simulation: '+env.setting+'; simulation timeline age '+env.ageMa.toFixed(1)+' million years ('+env.stage+'); habitat='+env.habitat+'; model-estimated preferred temperature '+env.temperature+'. The organism must visibly interact with the matching environment.',
+      'Create one original, premium-quality natural-history creature illustration. Generate new image pixels; do not use a stock species, generic mascot, icon, diagram, collage or simple geometric placeholder.',
+      'Organism identity: '+String(s.name||('Organism '+s.id))+'. Exact simulated body class: '+formName(s.form)+'.',
+      'ANATOMY BLUEPRINT — follow this as the primary instruction: '+morphology,
+      'Numeric phenotype support data: '+shape+'. These numbers support the plain-language blueprint; never ignore the blueprint or replace it with a standard mammal/dinosaur template.',
+      'Habitat: '+env.setting+'; simulated timeline age '+env.ageMa.toFixed(1)+' million years ('+env.stage+'); preferred temperature '+env.temperature+'. Show the organism interacting naturally with this specific habitat.',
       evidence,
-      'Generation '+(Number(s.generation)||0)+'. Variation identifier '+variation+'. New variations can change pose, silhouette details and surface pattern while keeping the morphology constraints and habitat.',
-      'Visual style: lifelike material response, fine surface/cellular texture appropriate to this form, connected organic anatomy, plausible support/contact with terrain or water, coherent perspective, realistic natural lighting, full organism visible and environment visible behind it. No labels, text, watermarks, or duplicated organisms.',
-      'Scientific honesty: the app uses a toy digital genome and an illustrative mapping. Treat the metrics as creative morphology controls, not validated biology. Do not claim a scientifically proven reconstruction or literal anatomy prediction from DNA.'
+      'Image variation ID: '+String(variation||'canonical').slice(0,80)+'. Each requested variation must visibly change the creature silhouette, anatomical arrangement, pose and surface pattern while preserving its body class and phenotype constraints.',
+      'Composition: one organism only, full body entirely visible, three-quarter side view, clear silhouette separated from the background, natural contact shadow, environmental scale cues, realistic anatomy for the chosen non-human body plan.',
+      'Art direction: high-end photorealistic natural-history concept art, detailed skin/cell/plant/fungal material appropriate to the body class, subtle microtexture, physically coherent lighting, rich but natural color, crisp focus on the organism. No text, labels, frame, watermark, duplicate creature or human-like face unless the selected form explicitly requires one.',
+      'Scientific limitation: PLANET uses a synthetic toy genome and illustrative genotype-to-shape mapping. This is creative visualization, not a validated reconstruction or biological prediction from real DNA.'
     ].join('\n\n');
   }
   function showBadges(s){
@@ -113,8 +164,8 @@
     $('planet-image-intro').textContent=tr('تصویر توسط مدل مولد و بر اساس صفات محاسبه‌شده از ژنوم دیجیتال، زیستگاه و مرحلهٔ زمانی ساخته می‌شود؛ تصویر از پیش در برنامه ذخیره نشده است. نگاشت DNA این شبیه‌سازی فرضی است، نه پیش‌بینی زیستی معتبر.','The image model generates new pixels using digital-genome traits, habitat and timeline stage; no prepared image is bundled. The DNA mapping is illustrative, not validated biological prediction.');
     showBadges(s);promptInput.value=buildPrompt(s,'A');clearOutput();loadSettings();
     genomeHash(s).then(async hash=>{const cached=await readImageCache(hash);if(selected!==s)return;if(cached)showCachedImage(cached);}).catch(()=>{});
-    if(!endpointInput.value||!accessInput.value){setStatus(tr('آماده است: با «تولید تصویر جدید» همین حالا تصویر را محلی و بدون تنظیمات بساز. برای تصویرسازی مولد آنلاین، تنظیم سرویس اختیاری است.','Ready: tap Generate image to create a local image now, with no setup. Online AI image generation is optional.'));}
-    else setStatus(tr('سرویس آنلاین تنظیم شده؛ در صورت خطا مولد محلی جایگزین می‌شود.','Online service configured; local generation is the fallback.'));
+    if(!endpointInput.value||!accessInput.value){setStatus(tr('سرویس تصویرسازی هوش مصنوعی تنظیم نشده است. نشانی Worker و کد دسترسی را در تنظیم سرویس ثبت کن. «طرح سادهٔ محلی» تصویر هوش مصنوعی نیست.','Online image AI is not configured. Add the Worker URL and access code in Image service settings. Local sketch is not an AI image.'),true);}
+    else setStatus(tr('سرویس آنلاین تنظیم شده است. تولید تصویر و تنوع تازه از مدل هوش مصنوعی درخواست می‌شوند.','Online AI service is configured. Image and variation requests will be sent to the image model.'));
   }
   function closeModal(){overlay.classList.remove('open');document.documentElement.style.overflow='';}
 
@@ -189,9 +240,9 @@
     shapes.push('<rect x="26" y="24" width="972" height="70" rx="14" fill="#06111c" fill-opacity=".72" stroke="#b8e8ff" stroke-opacity=".28"/><text x="48" y="54" fill="#e8f7ff" font-size="21" font-family="sans-serif" font-weight="700">'+label+'</text><text x="48" y="78" fill="#a9cce0" font-size="13" font-family="sans-serif">GENOME-DRIVEN PROCEDURAL RENDER · '+dna.length+' bp · generation '+(Number(s.generation)||0)+'</text>');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">'+shapes.join('')+'</svg>';
   }
-  function generateOffline(hash){
+  function generateOffline(hash,variationId){
     if(!selected)return false;
-    const variation='fixed-genome-'+String(hash||'');
+    const variation=String(variationId||('fixed-genome-'+String(hash||'')));
     const svg=generateOfflineSVG(selected,variation);
     generated='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;
@@ -199,36 +250,52 @@
     return true;
   }
 
-  async function generate(){
+  async function generate(variationId){
     if(busy||!selected)return;
-    const species=selected,hash=await genomeHash(species),cached=await readImageCache(hash);
+    const species=selected,hash=await genomeHash(species),isVariation=!!variationId;
+    const cached=isVariation?null:await readImageCache(hash);
     const endpoint=endpointInput.value.trim().replace(/\/+$/,''),access=accessInput.value.trim();
-    if(cached&&cached.source==='ai'){showCachedImage(cached);return;}
-    if(cached&&cached.source==='procedural'&&(!endpoint||!access)){showCachedImage(cached);return;}
-    if(!endpoint||!access){generateOffline(hash);await writeImageCache(hash,generated,'procedural');return;}
+    if(cached&&cached.source==='ai'&&!isVariation){showCachedImage(cached);return;}
+    if(!endpoint||!access){
+      setStatus(tr('تولید تصویر هوش مصنوعی ممکن نیست؛ سرویس Worker تنظیم نشده است. ابتدا نشانی HTTPS و کد دسترسی را در تنظیم سرویس وارد کن. برای طرح غیرهوشمند از دکمهٔ «طرح سادهٔ محلی» استفاده کن.','AI image generation is unavailable because the Worker is not configured. Set its HTTPS URL and access code first. Use Local sketch for a non-AI draft.'),true);
+      return;
+    }
     const wait=Math.ceil((nextAllowedAt-Date.now())/1000);if(wait>0){setStatus(tr('برای جلوگیری از درخواست تکراری '+wait+' ثانیه صبر کن.','Please wait '+wait+' seconds before another request.'),true);return;}
     let url;try{url=new URL(endpoint);}catch(_){setStatus(tr('نشانی سرویس معتبر نیست.','Invalid service URL.'),true);return;}
     if(url.protocol!=='https:'&&url.hostname!=='localhost'&&url.hostname!=='127.0.0.1'){setStatus(tr('نشانی سرویس باید HTTPS باشد.','The service endpoint must use HTTPS.'),true);return;}
-    busy=true;nextAllowedAt=Date.now()+8000;generateButton.disabled=variationButton.disabled=true;generateButton.textContent=tr('در حال تولید…','Generating…');clearOutput();
-    setStatus(tr('درخواست به مدل مولد تصویر ارسال شد؛ ممکن است تا دو دقیقه طول بکشد.','Image request sent; generation can take up to two minutes.'));
+    busy=true;nextAllowedAt=Date.now()+8000;generateButton.disabled=variationButton.disabled=offlineButton.disabled=true;generateButton.textContent=tr('در حال تولید…','Generating…');
+    clearOutput();
+    setStatus(isVariation?tr('درخواست تنوع تازه به مدل تصویر ارسال شد.','Requesting a fresh AI variation.'):tr('درخواست تصویر اصلی به مدل تصویر ارسال شد.','Requesting the canonical AI image.'));
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),160000);
     try{
       const response=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json','X-Planet-Access-Code':access},
-        body:JSON.stringify({prompt:promptInput.value.trim().slice(0,12000),genome:String(selected.dna||'').toUpperCase(),speciesId:selected.id,speciesName:String(selected.name||'').slice(0,120),
-          genomeLength:String(selected.dna||'').length,habitat:String(selected.habitat||'unknown').slice(0,32),generation:Number(selected.generation)||0,
-          variation:'fixed-genome-'+hash}),signal:controller.signal});
+        body:JSON.stringify({prompt:promptInput.value.trim().slice(0,12000),genome:String(species.dna||'').toUpperCase(),speciesId:species.id,speciesName:String(species.name||'').slice(0,120),
+          genomeLength:String(species.dna||'').length,habitat:String(species.habitat||'unknown').slice(0,32),generation:Number(species.generation)||0,
+          variation:isVariation?String(variationId).slice(0,80):'canonical',variationMode:isVariation?'variation':'canonical'}),signal:controller.signal});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
       const b64=data.imageBase64||(data.data&&data.data[0]&&data.data[0].b64_json)||'';if(!b64)throw new Error(tr('پاسخ سرویس تصویر نداشت.','The service response contained no image.'));
       const mime=data.mimeType==='image/webp'?'image/webp':data.mimeType==='image/jpeg'?'image/jpeg':'image/png';
-      generated='data:'+mime+';base64,'+b64;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;await writeImageCache(hash,generated,'ai');
-      setStatus(tr('تصویر با مدل '+(data.model||'API')+' تولید شد. این یک پیشنهاد بصری بر پایهٔ صفات دیجیتال و محیط است، نه پیش‌بینی زیستی اعتبارسنجی‌شده.','Image generated by '+(data.model||'the API')+'. It is a visual proposal based on digital traits and environment, not a validated biological prediction.'));
+      generated='data:'+mime+';base64,'+b64;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;
+      if(!isVariation)await writeImageCache(hash,generated,'ai');
+      setStatus(tr('تصویر با مدل '+(data.model||'API')+(isVariation?' (تنوع تازه)':'')+' تولید شد. این تصویر بر پایهٔ صفات دیجیتال است، نه پیش‌بینی زیستی اعتبارسنجی‌شده.','Image generated by '+(data.model||'API')+(isVariation?' (new variation)':'')+'. It visualizes digital traits; it is not a validated biological prediction.'));
     }catch(error){
       const reason=(error&&error.name==='AbortError'?tr('درخواست بیش از حد طول کشید.','Request timed out.'):String(error&&error.message||error));
-      generateOffline(hash);await writeImageCache(hash,generated,'procedural');
-      setStatus(tr('سرویس آنلاین در دسترس نبود ('+reason+'). تصویر محلی ثابت ساخته شد.','Online image service unavailable ('+reason+'). A fixed local image was generated.')+'\n'+tr('این تصویر مولد رویه‌ای است، نه خروجی مدل انتشار آموزش‌دیده.','This is procedural output, not a trained diffusion model output.'));
-    }finally{clearTimeout(timer);busy=false;generateButton.disabled=variationButton.disabled=false;generateButton.textContent=tr('تولید تصویر جدید','Generate image');}
+      setStatus(tr('تولید تصویر هوش مصنوعی ناموفق بود؛ تصویر هندسی به‌جای آن نمایش داده نشد. خطا: ','AI image generation failed; no procedural image was substituted. Error: ')+reason,true);
+    }finally{clearTimeout(timer);busy=false;generateButton.disabled=variationButton.disabled=offlineButton.disabled=false;generateButton.textContent=tr('تولید / نمایش تصویر اصلی با هوش مصنوعی','Generate / show canonical AI image');}
   }
-  function createVariation(){setStatus(tr('برای حفظ هویت موجود، هر ژنوم فقط یک تصویر ثابت دارد؛ تصویر تازه فقط پس از تغییر ژنوم در نسل تکامل ساخته می‌شود.','Each genome has one fixed image. A new image is created only when evolution changes the genome.'));}
+  function createVariation(){
+    if(!selected||busy)return;
+    const canonicalPrompt=promptInput.value;
+    const variationId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+    promptInput.value=buildPrompt(selected,variationId);
+    generate(variationId).finally(()=>{promptInput.value=canonicalPrompt;});
+  }
+  async function generateOfflineSketch(){
+    if(!selected||busy)return;
+    const hash=await genomeHash(selected);
+    const variationId='offline-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+    generateOffline(hash,variationId);
+  }
   function downloadImage(){if(!generated||!selected)return;const a=document.createElement('a');a.href=generated;a.download='planet-organism-'+String(selected.id)+(generated.indexOf('data:image/svg+xml')===0?'-procedural.svg':'-ai.png');document.body.appendChild(a);a.click();a.remove();}
   function addButtons(container){
     if(!container)return;
@@ -244,7 +311,7 @@
   function init(){
     loadSettings();$('planet-image-close').addEventListener('click',closeModal);overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeModal();});
-    $('planet-image-save-settings').addEventListener('click',saveSettings);generateButton.addEventListener('click',generate);variationButton.hidden=true;downloadButton.addEventListener('click',downloadImage);
+    $('planet-image-save-settings').addEventListener('click',saveSettings);generateButton.addEventListener('click',()=>generate());variationButton.addEventListener('click',createVariation);offlineButton.addEventListener('click',generateOfflineSketch);variationButton.hidden=false;downloadButton.addEventListener('click',downloadImage);
     const catalog=$('speciesList');if(catalog){addButtons(catalog);new MutationObserver(()=>addButtons(catalog)).observe(catalog,{childList:true,subtree:true});}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
