@@ -85,16 +85,18 @@
     try{localStorage.setItem(ENDPOINT_KEY,endpoint);localStorage.setItem(ACCESS_KEY,accessInput.value.trim());setStatus(tr('تنظیمات روی همین دستگاه ذخیره شد.','Settings saved on this device.'));}catch(_){setStatus(tr('ذخیره‌سازی مرورگر در دسترس نیست.','Browser storage is unavailable.'),true);}
   }
   function getSpecies(id,source){if(source!=='legacy'&&window.PlanetWorldLifeAPI&&typeof window.PlanetWorldLifeAPI.getSpeciesSnapshot==='function'){const found=window.PlanetWorldLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id));if(found)return found;}if(source!=='world'&&window.PlanetLifeAPI&&typeof window.PlanetLifeAPI.getSpeciesSnapshot==='function')return window.PlanetLifeAPI.getSpeciesSnapshot().find(x=>Number(x.id)===Number(id))||null;return null;}
-  function activePlanetId(species){
-    const api=window.PlanetWorldLifeAPI;
+  function activePlanetContext(species){
+    const api=window.PlanetWorldLifeAPI,worldState=window.PlanetWorldState;
     let active='';try{active=api&&typeof api.getActivePlanetId==='function'?String(api.getActivePlanetId()||''):'';}catch(_){}
-    return String(species&&species.planetId||active||'earth');
+    let planet=null;try{if(worldState&&typeof worldState.getPlanet==='function'&&window.PlanetGalaxyEngine)planet=worldState.getPlanet(localStorage,window.PlanetGalaxyEngine,active);}catch(_){}
+    const stableId=String(planet&&(planet.commercePlanetId||planet.galaxyPlanetId||planet.id)||active||species&&species.planetId||'earth');
+    const fingerprint=String(species&&species.planetFingerprint||planet&&planet.geneticFingerprint||'');
+    return {id:stableId,fingerprint};
   }
+  function activePlanetId(species){return activePlanetContext(species).id;}
   async function planetPortraitKey(species){
-    const api=window.PlanetWorldLifeAPI;
-    let fingerprint=String(species&&species.planetFingerprint||'');
-    if(!fingerprint){try{const world=api&&typeof api.getActivePlanetSnapshot==='function'?api.getActivePlanetSnapshot():null;fingerprint=String(world&&world.planetFingerprint||world&&world.fingerprint||'');}catch(_){}}
-    const identity='planet-portrait-slot-v1|'+activePlanetId(species)+'|'+fingerprint;
+    const context=activePlanetContext(species);
+    const identity='planet-portrait-slot-v1|'+context.id+'|'+context.fingerprint;
     if(!window.crypto||!crypto.subtle)throw new Error('Secure SHA-256 is required to identify this planet.');
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
     activePlanetKey=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -422,13 +424,20 @@
     generate().catch(error=>setStatus(error.message||'Image variation failed.',true));
   }
   function downloadImage(){if(!generated||!selected)return;const a=document.createElement('a');a.href=generated;a.download='planet-organism-'+String(selected.id)+(generated.indexOf('data:image/svg+xml')===0?'-procedural.svg':'-ai.png');document.body.appendChild(a);a.click();a.remove();}
+  function portraitFitnessScore(species){
+    const traits=species&&species.traits||getPhenotype(species)||{};
+    const keys=['motility','sensing','protection','learning','cooperation','cognition'];
+    const values=keys.map(key=>Number(traits[key])).filter(value=>Number.isFinite(value));
+    if(Number.isFinite(Number(species&&species.fitness)))return Number(species.fitness);
+    return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
+  }
   function eligiblePlanetSpecies(){
     const api=window.PlanetWorldLifeAPI;
     if(!api||typeof api.getSpeciesSnapshot!=='function')return [];
     let list=[];try{list=api.getSpeciesSnapshot()||[];}catch(_){}
     const planet=String(api.getActivePlanetId&&api.getActivePlanetId()||'');
     return list.filter(s=>isPortraitEligible(s)&&!isBotanicalSpecimen(s)&&(!planet||!s.planetId||String(s.planetId)===planet))
-      .sort((a,b)=>(Number(b.fitness)||Number(b.traits&&b.traits.fitness)||0)-(Number(a.fitness)||Number(a.traits&&a.traits.fitness)||0));
+      .sort((a,b)=>portraitFitnessScore(b)-portraitFitnessScore(a));
   }
   function addWorldButtons(){
     const grid=document.getElementById('pbSpeciesGrid');if(!grid)return;
@@ -479,7 +488,7 @@
       addChooserMetric(stats,tr('فرم اندام','Morphology'),String(s.form||'—'));
       addChooserMetric(stats,tr('ژنوم','Genome'),String(s.dna||'').length+' bp');
       card.appendChild(stats);
-      const note=document.createElement('p');note.textContent=tr('رتبهٔ شایستگی: ','Fitness: ')+(Number(s.fitness)||0).toFixed(2)+' · '+tr('تصویر این انتخاب با بقیهٔ بازیکنان مشترک خواهد بود.','This selection’s image is shared with every other player.');card.appendChild(note);
+      const note=document.createElement('p');note.textContent=tr('رتبهٔ شایستگی: ','Fitness: ')+(portraitFitnessScore(s)*100).toFixed(0)+'%'+' · '+tr('تصویر این انتخاب با بقیهٔ بازیکنان مشترک خواهد بود.','This selection’s image is shared with every other player.');card.appendChild(note);
       const button=document.createElement('button');button.type='button';button.textContent=tr('انتخاب این موجود و بررسی تصویر','Choose this creature and review image');
       button.addEventListener('click',()=>{chooser.classList.remove('open');openForSpecimen(s);});card.appendChild(button);chooserGrid.appendChild(card);
     });
