@@ -73,7 +73,7 @@
   async function listImageCache(){const db=await openImageDB();if(!db)return [];return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});}
   async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,''),identity=dna+'|'+String(species&&species.planetId||'earth')+'|'+String(species&&species.planetFingerprint||'')+'|'+String(species&&species.habitat||'')+'|'+String(species&&species.form||'')+'|'+String(species&&species.creativeBrief||'')+'|'+String(species&&species.diet||'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   async function portraitCacheHash(species,variation,prompt){
-    const base=await genomeHash(species),identity='planet-portrait-v6-mobile-360px|'+base+'|'+String(variation||'primary-v2')+'|'+String(prompt||'').trim();
+    const base=await genomeHash(species),identity='planet-portrait-v7-shared-planet|'+base+'|'+String(variation||'primary-v2')+'|'+String(prompt||'').trim();
     if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
     let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');
   }
