@@ -27,7 +27,7 @@
     return {version:VERSION,credits:finite(data.credits,250,0,1e9),serial:finite(data.serial,0,0,1e9),
       specimens:Array.isArray(data.specimens)?data.specimens.filter(x=>x&&typeof x.id==="string").slice(-MAX_RECORDS).map(x=>({
         id:cleanText(x.id,180),worldId:cleanText(x.worldId,120),speciesId:finite(x.speciesId,0,0,1e9),
-        name:cleanText(x.name,100)||"موجود دیجیتال",dna:cleanText(x.dna,100000),form:cleanText(x.form,80),
+        name:cleanText(x.name,100)||"موجود دیجیتال",dna:cleanText(x.dna,100000),form:cleanText(x.form,80),diet:cleanText(x.diet,30),
         generation:finite(x.generation,0,0,1e9),fitness:finite(x.fitness,.5,0,1),habitat:cleanText(x.habitat,30),
         bodyLengthCm:finite(x.bodyLengthCm,0,0,6000),special:x.special===true,rarityScore:finite(x.rarityScore,0,0,100),
         originWorldType:x.originWorldType==="earth"?"earth":"alien",marketEligible:x.marketEligible===true,
@@ -66,7 +66,7 @@
     const serial=++state.serial;
     return {id:"specimen-"+encodeURIComponent(worldId)+"-"+serial,worldId,speciesId:Number(species.id),
       name:cleanText(species.nameFa||species.nameEn||species.name||("گونهٔ "+species.id),100),
-      dna,form:cleanText(species.form||species.habitat||"نامشخص",80),
+      dna,form:cleanText(species.form||species.habitat||"نامشخص",80),diet:cleanText(species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic",30),
       generation:finite(species.generation,0,0,1e9),fitness:finite(species.fitness,.5,0,1),
       habitat:cleanText(species.habitat,30),bodyLengthCm:sourceSize,
       special:species.special===true,rarityScore:finite(species.rarityScore,0,0,100),
