@@ -370,7 +370,9 @@
           button.title=galleryEligible?"این موجود ترکیبی شرایط ورود به آلبوم را دارد.":"گونه‌های ساده وارد آلبوم نمی‌شوند؛ آن‌ها را با موجود دیگری ترکیب کن.";
           button.setAttribute("data-pg-action","collect-creature");button.setAttribute("data-pg-id",String(x.id));
           const actions=doc.createElement("div");actions.className="pg-genome-controls";
-          [["✏️ نام‌گذاری","rename-creature"],["⚡ غول‌پیکر","boost-creature"],["🎨 تصویر AI","image-creature"]].forEach(([label,action])=>{const b=doc.createElement("button");b.className="pg-btn";b.type="button";b.textContent=label;b.setAttribute("data-pg-action",action);b.setAttribute("data-pg-id",String(x.id));actions.appendChild(b);});
+          const creatureActions=[["✏️ نام‌گذاری","rename-creature"],["⚡ غول‌پیکر","boost-creature"]];
+          if(win.PlanetImageGeneration&&typeof win.PlanetImageGeneration.isPortraitEligible==="function"&&win.PlanetImageGeneration.isPortraitEligible(x))creatureActions.push(["🎨 تصویر AI","image-creature"]);
+          creatureActions.forEach(([label,action])=>{const b=doc.createElement("button");b.className="pg-btn";b.type="button";b.textContent=label;b.setAttribute("data-pg-action",action);b.setAttribute("data-pg-id",String(x.id));actions.appendChild(b);});
           card.append(art,name,meta,actions,button);grid.append(card);attachCachedCreaturePortrait(s,x,card,art,canvas,artLabel);
         });
       }
