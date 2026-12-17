@@ -55,6 +55,8 @@ assert.ok(worker.includes("INSERT OR IGNORE INTO planet_portrait_slots") && work
 assert.ok(worker.includes("MAX_STORED_IMAGE_BASE64"), "shared D1 image payloads are bounded below the per-row size limit");
 assert.ok(worker.includes("hasImageAccess") && worker.includes("X-Planet-Image-Service-Key"), "image Worker accepts private commerce-to-image service authentication or legacy admin access");
 assert.ok(commerceWorker.includes("async function proxyPlanetImage") && commerceWorker.includes("env.IMAGE_GENERATOR.fetch"), "commerce API forwards image requests through a private Worker service binding");
+assert.ok(client.includes("planet-portrait-slot-v2|'+context.id") && !client.includes("planet-portrait-slot-v1|'+context.id+'|'+context.fingerprint"), "planet portrait identity is stable across per-player genome evolution");
+assert.ok(commerceWorker.includes('sha256("planet-portrait-slot-v2|"+planetId)') && commerceWorker.includes("PLANET_IDENTITY_MISMATCH"), "commerce server validates the canonical planet slot key before generation");
 assert.ok(commerceWorker.includes('path==="/portraits/planet"') && commerceWorker.includes('path==="/portraits/generate"') && commerceWorker.includes("authenticate(req,env)"), "both shared image routes require a verified PLANET account session");
 assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_slots") && migration.includes("planet_key TEXT PRIMARY KEY"), "migration enforces one selected organism portrait per planet");
 assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS planet_portrait_images") && migration.includes("image_key TEXT PRIMARY KEY"), "migration globally deduplicates identical image identities");
