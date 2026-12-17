@@ -21,11 +21,11 @@ assert.ok(client.includes("Environment from the simulation:"), "prompt includes 
 assert.ok(client.includes("stock species photo, preset creature template"), "image request asks for newly generated pixels");
 assert.ok(client.includes("fetch(url.toString()"), "image generation calls the configured backend");
 assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is embedded in the client module");
-assert.ok(worker.includes("https://api.openai.com/v1/images/generations"), "worker calls the image-generation API");
-assert.ok(worker.includes('env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst"'), "worker defaults to the detailed current image-generation model");
-assert.ok(worker.includes('env.OPENAI_IMAGE_QUALITY || "xhigh"') && worker.includes('env.OPENAI_IMAGE_SIZE || "1536x1536"'), "worker defaults to high-detail, high-resolution creature portraits");
-assert.ok(worker.includes('env.OPENAI_IMAGE_COMPLEXITY || "high"') && worker.includes("complexity: complexity"), "GPT Image 2.6 uses its supported high complexity control");
-assert.ok(worker.includes('"Authorization": "Bearer " + env.OPENAI_API_KEY'), "provider key is read only from server environment");
+assert.ok(worker.includes("env.AI.run(model"), "worker calls Cloudflare Workers AI through its binding");
+assert.ok(worker.includes('env.IMAGE_MODEL || DEFAULT_MODEL') && worker.includes('@cf/black-forest-labs/flux-2-dev'), "worker defaults to FLUX.2 Dev");
+assert.ok(worker.includes('env.IMAGE_WIDTH || "1024"') && worker.includes('env.IMAGE_HEIGHT || "1024"'), "worker uses a square 1024px portrait canvas");
+assert.ok(worker.includes('env.IMAGE_STEPS || "25"') && worker.includes('env.IMAGE_GUIDANCE || "4.5"'), "worker uses quality-oriented diffusion settings");
+assert.ok(worker.includes("multipart: {") && worker.includes("contentType: contentType"), "FLUX.2 Dev receives multipart form data through the AI binding");
 assert.ok(worker.includes("https://appassets.androidplatform.net"), "Android WebView AssetLoader origin is allowed");
 assert.ok(workflow.includes("cp index.html planet-localization.js evolution-engine.js procedural-organism-3d.js planet-organism-morphology.js planet-image-generation.js offline-ai.js"),
   "Android build bundles morphology rules before the runtime image-generation client");
@@ -36,13 +36,13 @@ assert.ok(sw.includes("planet-pwa-v46-unique-ai-fauna"), "service-worker cache v
 assert.ok(sw.includes("./genome-evidence.html"), "PWA app-shell cache contains the genome evidence report");
 assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon-specific mesh template selected"),
   "3D model generation uses runtime procedural geometry without taxon-specific templates");
-assert.ok(setup.includes("OPENAI_API_KEY"), "setup explains server-only API credentials");
+assert.ok(setup.includes("PLANET_ACCESS_CODE") && setup.includes("Workers AI"), "setup documents the Workers AI binding and server-side access secret");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
 assert.ok(client.includes("if(!endpoint||!access){") && client.includes("A simple preview will not be saved as a final image"), "AI generation pauses when the Worker is missing instead of silently saving procedural fallback images");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
 assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "default image identity is stable while variations use distinct prompt-aware cache keys");
-assert.ok(worker.includes("env.ORGANISM_IMAGES.get(cacheKey)") && worker.includes("env.ORGANISM_IMAGES.put(cacheKey"), "R2 keeps one global image per genome");
+assert.ok(worker.includes("deviceCache:") || worker.includes("deviceCache"), "worker declares that portraits are cached by the app on-device rather than requiring R2");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
 assert.ok(client.includes("A local genome-and-habitat portrait was created"), "the optional procedural renderer remains separately identifiable");
 assert.ok(client.includes("No low-detail fallback was saved") && !client.includes("generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species)"), "network failures never create or persist a low-quality substitute");
@@ -71,7 +71,7 @@ assert.ok(client.includes("s.traits.planetMorphology||s.traits.appearance"), "AI
 assert.ok(client.includes("family==='filamentous'") && client.includes("family==='insectoid'") && client.includes("family==='serpentine'"), "offline renderer uses separate filament, insect and serpent silhouettes");
 assert.ok(!client.includes("armY=cy-ry*.30"), "offline renderer no longer adds the same human arms and hands to every animal");
 assert.ok(client.includes("writeImageCache(hash,generated,'ai',species)"), "AI portraits store creature and planet metadata");
-assert.ok(worker.includes("body.cacheIdentity") && worker.includes('cacheMaterial = [cacheIdentity, prompt, model, size, quality, complexity].join("|")'), "R2 cache identity includes both planet/genome identity and prompt text");
+assert.ok(worker.includes('cacheIdentity + "|" + prompt + "|" + model') && worker.includes("hashSeed(genomeHash)"), "stable portrait identity produces a deterministic image seed");
 assert.ok(html.includes("window.PlanetWorldLifeAPI"), "active world exposes its live evolved species");
 assert.ok(html.includes("Model.setPlanetPurchased(state,ownedPlanetIds.has(String(planet.commercePlanetId||worldId)))"), "active world's evolution uses server-verified ownership");
 assert.ok(html.includes("planet:owned-planets-updated"), "owned planet updates accelerate the active biosphere");
