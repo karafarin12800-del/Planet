@@ -16,7 +16,7 @@ const setup = read("IMAGE_GENERATION_SETUP.md");
 
 assert.ok(!html.includes("procedural-organism-3d.js") && !html.includes("habitatShow3D") && !html.includes("habitat3DCanvas"),
   "organism 3D generator and habitat controls are removed");
-assert.ok(html.includes('<script src="./planet-organism-morphology.js"></script>\\n<script src="./planet-image-generation.js"></script>'),
+assert.ok(html.includes('<script src="./planet-organism-morphology.js"></script>\n<script src="./planet-image-generation.js"></script>'),
   "morphology rules load before the image generator");
 assert.ok(client.includes("getSpeciesSnapshot"), "image prompt uses the simulator's current species catalog");
 assert.ok(client.includes("Digital genome length:"), "prompt includes sequence provenance");
