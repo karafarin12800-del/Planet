@@ -40,11 +40,11 @@
   const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), offlineButton=$('planet-image-offline'), downloadButton=$('planet-image-download');
   function loadSettings(){try{endpointInput.value=localStorage.getItem(ENDPOINT_KEY)||'';accessInput.value=localStorage.getItem(ACCESS_KEY)||'';}catch(_){}}
   function setStatus(message,error){statusNode.textContent=String(message||'');statusNode.classList.toggle('error',!!error);}
-  const IMAGE_DB='planet-genome-image-cache-v1',IMAGE_STORE='images';
+  const IMAGE_DB='planet-genome-image-cache-v2',IMAGE_STORE='images';
   function openImageDB(){return new Promise(resolve=>{if(!window.indexedDB){resolve(null);return;}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE,{keyPath:'genomeHash'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});}
   async function readImageCache(hash){const db=await openImageDB();if(!db)return null;return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).get(hash);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);});}
   async function writeImageCache(hash,dataUrl,source){const db=await openImageDB();if(!db)return false;return new Promise(resolve=>{const tx=db.transaction(IMAGE_STORE,'readwrite');tx.objectStore(IMAGE_STORE).put({genomeHash:hash,dataUrl,source,createdAt:Date.now()});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);});}
-  async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(dna));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<dna.length;i++){h^=dna.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+  async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,'');const context=[dna,String(species&&species.form||''),String(species&&species.habitat||''),String(species&&species.ageMa||''),String(species&&species.generation||'')].join('|');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(context));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<context.length;i++){h^=context.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   function showCachedImage(record){if(!record||!record.dataUrl)return;generated=record.dataUrl;output.src=generated;output.style.display='block';placeholder.style.display='none';downloadButton.disabled=false;setStatus(record.source==='ai'?tr('تصویر ثابت همین ژنوم از حافظهٔ دائمی بارگذاری شد.','The permanent image for this genome was loaded.'):tr('تصویر رویه‌ای ثابت این ژنوم بارگذاری شد؛ برای ارتقا به تصویر هوش مصنوعی، سرویس را تنظیم کن.','The fixed procedural image for this genome was loaded; configure the AI service to upgrade it.'));}
   function saveSettings(){
     const endpoint=endpointInput.value.trim().replace(/\/+$/,'');
@@ -89,7 +89,7 @@
     };
     const number=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
     const length=number(a.bodyLength,.9),width=number(a.bodyWidth,.7),height=number(a.bodyHeight,.6);
-    const head=number(a.headSize,.5),limbs=Math.round(number(a.limbCount,0));
+    const head=number(a.headSize,.5),eye=number(a.eyeSize,.5),limbs=Math.round(number(a.limbCount,0));
     const tail=number(a.tailLength,.3),append=number(a.wingSpan||a.appendageLength,.2);
     const armor=number(a.armorCoverage,0),segments=Math.round(number(a.segmentCount,3));
     const symmetry=number(a.symmetry,.7),neck=number(a.neckLength,0);
@@ -98,6 +98,7 @@
     const widthWords=width>1.05?'broad, wide body':width<.58?'narrow, slender body':'moderately wide body';
     const heightWords=height>1.0?'tall deep-bodied profile':height<.48?'low, flattened profile':'medium-depth profile';
     const headWords=head>0.88?'large distinct sensory/front region':head<.38?'very small or reduced head region':'moderately differentiated front region';
+    const eyeWords=eye>.82?'prominent lateral sensory eyes':eye<.24?'reduced or nearly invisible sensory organs':'small non-human sensory spots';
     const limbWords=limbs<=0?'zero true limbs; movement must use cilia, body waves, glide surfaces or other non-leg propulsion':
       limbs===2?'exactly one paired set of two appendages':
       limbs===4?'exactly two paired sets of four appendages':
@@ -118,7 +119,7 @@
     ].join(', ');
     return[
       base[key]||'Original non-human digital life-form with an unconventional silhouette. Follow every body proportion and appendage constraint below; do not use a stock animal template.',
-      bodyWords+', '+widthWords+', '+heightWords+', '+headWords+'.',
+      bodyWords+', '+widthWords+', '+heightWords+', '+headWords+', '+eyeWords+'.',
       limbWords+'. '+tailWords+'. '+appendWords+'.',
       armorWords+'. '+symmetryWords+'.',
       'Surface material: '+surface+'. Pattern: '+pattern+'. Distinctive structures: '+structures+'.'
