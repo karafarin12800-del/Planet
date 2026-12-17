@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.PlanetImageGeneration) return;
-  const ENDPOINT_KEY='planet-image-generation-endpoint', ACCESS_KEY='planet-image-generation-access-code';
+  const ENDPOINT_KEY='planet-image-generation-endpoint', ACCESS_KEY='planet-image-generation-access-code', DEFAULT_ENDPOINT='https://planet-image-generation-worker.zojajiali4.workers.dev/generate';
   const $=id=>document.getElementById(id), lang=()=>String(document.documentElement.lang||'fa').toLowerCase().startsWith('en');
   const tr=(fa,en)=>lang()?en:fa, clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
   let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v2';
@@ -39,7 +39,7 @@
   const endpointInput=$('planet-image-endpoint'), accessInput=$('planet-image-access'), promptInput=$('planet-image-prompt');
   const statusNode=$('planet-image-status'), output=$('planet-image-output'), placeholder=$('planet-image-placeholder');
   const generateButton=$('planet-image-generate'), variationButton=$('planet-image-variation'), downloadButton=$('planet-image-download');
-  function loadSettings(){try{endpointInput.value=localStorage.getItem(ENDPOINT_KEY)||'';accessInput.value=localStorage.getItem(ACCESS_KEY)||'';}catch(_){}}
+  function loadSettings(){try{endpointInput.value=localStorage.getItem(ENDPOINT_KEY)||DEFAULT_ENDPOINT;accessInput.value=localStorage.getItem(ACCESS_KEY)||'';}catch(_){endpointInput.value=DEFAULT_ENDPOINT;}}
   function setStatus(message,error){statusNode.textContent=String(message||'');statusNode.classList.toggle('error',!!error);}
   const IMAGE_DB='planet-genome-image-cache-v2',IMAGE_STORE='images';
   function openImageDB(){return new Promise(resolve=>{if(!window.indexedDB){resolve(null);return;}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE,{keyPath:'genomeHash'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});}
