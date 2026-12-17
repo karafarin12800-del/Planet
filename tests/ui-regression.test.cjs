@@ -112,6 +112,8 @@ assert.ok(galaxyViewer.includes('key.includes(":designer-test:")') && galaxyView
 
 
 assert.ok(galaxyViewer.includes("async function loadGenomeLeaderboard") && galaxyViewer.includes("saveGenomeScore"), "leaderboard is server-backed rather than a per-device session list");
+assert.ok(galaxyViewer.includes("id=\"pgGenomeJourney\"") && galaxyViewer.includes("مأموریت امروز"), "genome game presents a clear daily mission journey");
+assert.ok(galaxyViewer.includes("attachCachedCreaturePortrait") && galaxyViewer.includes("getCachedPortraitForSpecimen"), "AI-generated creature portraits appear directly on game cards when cached");
 assert.ok(galaxyViewer.includes("designerBaseGalaxy=galaxy") && galaxyViewer.includes("if(designerTestMode)return;"), "designer test mutations do not persist into the player's galaxy");
 assert.ok(galaxyViewer.includes('id="pgOwnedPlanetsQuick"') && galaxyViewer.includes("🪐 سیاره‌های خریداری‌شده") && galaxyViewer.includes("renderOwnedPlanetsQuick()"), "purchased planets have a dedicated list before systems and refresh on UI updates");
 assert.ok(galaxyViewer.includes('data-pg-action="open-owned-planet"'), "owned planet cards have a direct open action");
