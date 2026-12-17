@@ -102,18 +102,16 @@ export default {
     const model = String(env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst").trim();
     const requestedQuality = String(env.OPENAI_IMAGE_QUALITY || "xhigh").trim().toLowerCase();
     const requestedSize = String(env.OPENAI_IMAGE_SIZE || "1536x1536").trim().toLowerCase();
-    const requestedComplexity = String(env.OPENAI_IMAGE_COMPLEXITY || "high").trim().toLowerCase();
     const quality = ["low", "medium", "high", "xhigh", "max", "auto"].includes(requestedQuality) ? requestedQuality : "xhigh";
     const size = ["1024x1024", "1536x1536", "1536x1024", "1024x1536"].includes(requestedSize) ? requestedSize : "1536x1536";
-    const complexity = ["low", "medium", "high"].includes(requestedComplexity) ? requestedComplexity : "high";
-    const cacheMaterial = [cacheIdentity, prompt, model, size, quality, complexity].join("|");
+    const cacheMaterial = [cacheIdentity, prompt, model, size, quality].join("|");
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cacheMaterial));
     const genomeHash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
     const cacheKey = "genomes/" + genomeHash + ".png";
     const cachedImage = await env.ORGANISM_IMAGES.get(cacheKey);
     if (cachedImage) {
       const metadata = cachedImage.customMetadata || {};
-      return json({ imageBase64: await cachedImage.text(), mimeType: "image/png", model: metadata.model || model, quality: metadata.quality || quality, size: metadata.size || size, complexity: metadata.complexity || complexity, genomeHash, cached: true, provenance: "persistent-genome-image-cache" }, 200, headers);
+      return json({ imageBase64: await cachedImage.text(), mimeType: "image/png", model: metadata.model || model, quality: metadata.quality || quality, size: metadata.size || size, genomeHash, cached: true, provenance: "persistent-genome-image-cache" }, 200, headers);
     }
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const rate = consumeRateLimit(ip);
@@ -127,7 +125,6 @@ export default {
       prompt: prompt,
       size: size,
       quality: quality,
-      complexity: complexity,
       output_format: "png",
       n: 1,
       moderation: "auto",
@@ -161,14 +158,13 @@ export default {
     if (!first || typeof first.b64_json !== "string" || !first.b64_json) {
       return json({ error: "The image provider returned no encoded image. Check provider API compatibility." }, 502, headers);
     }
-    await env.ORGANISM_IMAGES.put(cacheKey, first.b64_json, { httpMetadata: { contentType: "text/plain" }, customMetadata: { genomeHash, model: model, quality: quality, size: size, complexity: complexity, mimeType: "image/png", variation: String(body.variation || "primary-v2").slice(0, 80) } });
+    await env.ORGANISM_IMAGES.put(cacheKey, first.b64_json, { httpMetadata: { contentType: "text/plain" }, customMetadata: { genomeHash, model: model, quality: quality, size: size, mimeType: "image/png", variation: String(body.variation || "primary-v2").slice(0, 80) } });
     return json({
       imageBase64: first.b64_json,
       mimeType: "image/png",
       model: model,
       quality: quality,
       size: size,
-      complexity: complexity,
       generatedAt: new Date().toISOString(),
       genomeHash: genomeHash,
       cached: false,
