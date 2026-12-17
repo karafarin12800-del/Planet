@@ -18,7 +18,7 @@
   function inferForm(habitat,traits){
     const specimen={form:"",habitat:String(habitat||"unknown"),traits:traits||{}};
     const profile=Morphology&&typeof Morphology.classify==="function"?Morphology.classify(specimen,traits):null;
-    if(profile&&profile.nonAnimal)throw new Error("موجود گیاهی یا رشته‌ای در بازی ژنوم قابل ساخت یا معامله نیست؛ این فرم‌ها فقط در زیست‌کره باقی می‌مانند.");
+    if(profile&&profile.nonAnimal)return profile.family==="filamentous"?"digital-filament":"digital-photosynthetic-colony";
     if(profile&&profile.family)return profile.family==="aquatic"?"fish":profile.family==="draconic"?"dragon":profile.family==="serpentine"?"serpentine":profile.family==="insectoid"?"insectoid":"digital-"+profile.family;
     const a=traits&&traits.appearance||{},count=Math.round(Number(a.limbCount)||0),segments=Number(a.segmentCount)||4,wings=Number(a.wingSpan)||0,tail=Number(a.tailLength)||0;
     if(count===0)return tail>=1.2?"serpentine":"limbless";
