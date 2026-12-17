@@ -118,7 +118,7 @@ assert.ok(galaxyViewer.includes("function isPlayableCreature(specimen)") && gala
 assert.ok(galaxyViewer.includes("attachCachedCreaturePortrait") && galaxyViewer.includes("getCachedPortraitForSpecimen"), "AI-generated creature portraits appear directly on game cards when cached");
 assert.ok(galaxyViewer.includes("designerBaseGalaxy=galaxy") && galaxyViewer.includes("if(designerTestMode)return;"), "designer test mutations do not persist into the player's galaxy");
 assert.ok(galaxyViewer.includes('id="pgOwnedPlanetsQuick"') && galaxyViewer.includes("🪐 سیارات من") && galaxyViewer.includes("renderOwnedPlanetsQuick()"), "purchased planets have a dedicated list before systems and refresh on UI updates");
-assert.ok(galaxyViewer.includes('data-pg-action="open-owned-planet"'), "owned planet cards have a direct open action");
+assert.ok(galaxyViewer.includes('data-pg-action="open-quick-planet"') && galaxyViewer.includes('ورود سریع به سیاره'), "discovered and owned planet cards have a direct quick-open action");
 assert.ok(galaxyViewer.includes('data-pg-action="show-planet-creatures"') && galaxyViewer.includes("نمایش موجودات · ") && galaxyViewer.includes("getPlanetCreatedOrganisms(planet)"), "the creature button is shown only when that owned planet has saved organisms");
 assert.ok(galaxyViewer.includes("pgCreatedCreaturesHeading") && galaxyViewer.includes("pendingCreaturePlanetId"), "the creature button opens and scrolls to the matching planet's organism list");
 assert.ok(galaxyViewer.includes('planet-guest-wallet:test-v2') && galaxyViewer.includes('value="10000"') && galaxyViewer.includes("افزودن ۱۰٬۰۰۰ توکن آزمایشی"), "guest testing has 10,000 local tokens and a test-only top-up");
