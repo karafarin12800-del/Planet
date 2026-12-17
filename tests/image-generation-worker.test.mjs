@@ -50,6 +50,8 @@ assert.equal(health.aiBindingPresent, true);
 assert.equal(health.accessCodePresent, true);
 assert.equal(health.cloudImageStorage, false);
 assert.equal(health.model, "@cf/black-forest-labs/flux-2-dev");
+assert.equal(health.imageSize, "360x360", "the Worker health endpoint reports the enforced mobile output cap");
+assert.equal(health.maxOutputTileCount, 1, "the image output is capped to one 512px pricing tile");
 
 const deniedOrigin = await worker.fetch(new Request("https://worker.test/health", {
   headers: { Origin: "https://attacker.invalid" }
@@ -94,8 +96,8 @@ assert.equal(generatedData.provenance, "cloudflare-workers-ai-generated; conditi
 assert.equal(lastModel, "@cf/black-forest-labs/flux-2-dev");
 assert.equal(lastForm.get("prompt"), payload.prompt);
 assert.equal(lastForm.get("steps"), "25");
-assert.equal(lastForm.get("width"), "1024");
-assert.equal(lastForm.get("height"), "1024");
+assert.equal(lastForm.get("width"), "360", "large environment settings are clamped to 360px");
+assert.equal(lastForm.get("height"), "360", "large environment settings are clamped to 360px");
 assert.ok(Number(lastForm.get("seed")) >= 0, "a stable seed is sent to make same-identity requests reproducible");
 assert.equal(modelCalls, 1);
 
