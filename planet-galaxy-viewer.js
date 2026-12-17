@@ -123,7 +123,7 @@
     const intro=doc.createElement("section");intro.id="pgGenomeIntro";intro.className="pg-intro";intro.setAttribute("role","dialog");intro.setAttribute("aria-modal","true");
     intro.innerHTML='<div class="pg-intro-card"><div class="pg-intro-emblem">🧬</div><small>PLANET · GENOME GAME</small><h2>به بازی ژنوم خوش آمدی</h2><p>اینجا می‌توانی موجودات تازه بسازی، آن‌ها را در کلکسیون شخصی‌ات نگه داری و حتی در بازار با بازیکنان دیگر خریدوفروش کنی.</p><p>پس با دقت سیاره‌ات را انتخاب کن؛ ژنوم‌های به‌دست‌آمده از زمین مادر را به جهان تازه ببر، ژنتیک آن‌ها را ترکیب کن و مسیر پیدایش موجودات منحصربه‌فرد خودت را بساز.</p><p>هر بازیکن و هر سیاره، بذر ژنتیکی و مسیر تکامل مخصوص خود را دارد؛ نتیجه از پیش قابل پیش‌بینی نیست.</p><button class="pg-btn primary" id="pgGenomeIntroContinue" type="button">بازی ژنوم</button><small>برای ذخیرهٔ سیاره و دارایی‌ها، ورود یا ثبت‌نام لازم است.</small></div></section>';
     doc.body.appendChild(intro);
-    const genomeIntroStyle=doc.createElement("style");genomeIntroStyle.textContent=".pg-intro{position:fixed;inset:0;z-index:100800;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 25%,#153d5b,#040b18 70%);color:#eaf7ff;font-family:Tahoma,system-ui}.pg-intro.open{display:flex}.pg-intro-card{width:min(560px,100%);border:1px solid #55c6dc66;border-radius:22px;background:linear-gradient(155deg,#102b45f5,#071321f8);padding:24px;box-shadow:0 20px 70px #000b;text-align:center}.pg-intro-emblem{font-size:48px}.pg-intro-card small{color:#82dff0}.pg-intro-card h2{font-size:23px}.pg-intro-card p{font-size:13px;line-height:2.1;color:#c4d7e9;text-align:right}.pg-intro-card button{width:100%;margin:12px 0}.pg-wallet{color:#a8f0e0;font-size:11px;border:1px solid #4fc4ae66;padding:8px;border-radius:10px;white-space:nowrap}.pg-genome-panel{border:1px solid #53b9c977;border-radius:14px;background:linear-gradient(155deg,#0d2b3d,#081a2d);padding:12px;margin-top:12px}.pg-genome-panel h4{margin:12px 0 8px;color:#d7f8ff;font-size:11px}.pg-genome-note{color:#a4bfd3;font-size:10px;line-height:1.8}.pg-genome-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pg-genome-chip{background:#102a42;border:1px solid #51758d66;border-radius:9px;padding:8px;color:#d9edff;text-align:right}.pg-genome-chip.chosen{border-color:#63ddc7;background:#15483f}.pg-genome-chip b,.pg-genome-chip small{display:block}.pg-genome-chip small{font:9px monospace;direction:ltr;margin-top:5px}.pg-genome-controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}.pg-genome-controls select{flex:1;min-width:100px;background:#071321;color:#eff8ff;border:1px solid #35516d;border-radius:8px;padding:8px;font:10px Tahoma}.pg-genome-controls label{font-size:10px}.pg-genome-controls input{width:90px}.pg-genome-progress{height:7px;background:#20384d;border-radius:9px;overflow:hidden}.pg-genome-progress i{display:block;height:100%;width:0;background:#56d3bd}.pg-creature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}.pg-creature-card{background:#0c2035;border:1px solid #42637c66;border-radius:10px;padding:7px}.pg-creature-card canvas{display:block;width:100%;height:72px;background:#0a1828;border-radius:7px}.pg-creature-card b,.pg-creature-card small{display:block;margin:5px 0;font-size:10px}.pg-creature-card small{color:#a9c1d7}.pg-creature-card button{width:100%;white-space:normal}.pg-album-list{display:grid;gap:5px}.pg-album-item{padding:7px;border-radius:8px;background:#10243a;color:#bad3e7;font-size:10px}@media(max-width:650px){.pg-head-actions{flex-wrap:wrap;justify-content:flex-end}.pg-wallet{font-size:9px}.pg-intro-card{padding:18px}}";doc.head.appendChild(genomeIntroStyle);
+    const genomeIntroStyle=doc.createElement("style");genomeIntroStyle.textContent=".pg-intro{position:fixed;inset:0;z-index:100800;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 25%,#153d5b,#040b18 70%);color:#eaf7ff;font-family:Tahoma,system-ui}.pg-intro.open{display:flex}.pg-intro-card{width:min(560px,100%);border:1px solid #55c6dc66;border-radius:22px;background:linear-gradient(155deg,#102b45f5,#071321f8);padding:24px;box-shadow:0 20px 70px #000b;text-align:center}.pg-intro-emblem{font-size:48px}.pg-intro-card small{color:#82dff0}.pg-intro-card h2{font-size:23px}.pg-intro-card p{font-size:13px;line-height:2.1;color:#c4d7e9;text-align:right}.pg-intro-card button{width:100%;margin:12px 0}.pg-wallet{color:#a8f0e0;font-size:11px;border:1px solid #4fc4ae66;padding:8px;border-radius:10px;white-space:nowrap}.pg-genome-panel{border:1px solid #53b9c977;border-radius:14px;background:linear-gradient(155deg,#0d2b3d,#081a2d);padding:12px;margin-top:12px}.pg-genome-panel h4{margin:12px 0 8px;color:#d7f8ff;font-size:11px}.pg-genome-note{color:#a4bfd3;font-size:10px;line-height:1.8}.pg-genome-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pg-genome-chip{background:#102a42;border:1px solid #51758d66;border-radius:9px;padding:8px;color:#d9edff;text-align:right}.pg-genome-chip.chosen{border-color:#63ddc7;background:#15483f}.pg-genome-chip b,.pg-genome-chip small{display:block}.pg-genome-chip small{font:9px monospace;direction:ltr;margin-top:5px}.pg-genome-controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}.pg-genome-controls select{flex:1;min-width:100px;background:#071321;color:#eff8ff;border:1px solid #35516d;border-radius:8px;padding:8px;font:10px Tahoma}.pg-genome-controls label{font-size:10px}.pg-genome-controls input{width:90px}.pg-genome-progress{height:7px;background:#20384d;border-radius:9px;overflow:hidden}.pg-genome-progress i{display:block;height:100%;width:0;background:#56d3bd}.pg-genome-journey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:9px 0 12px}.pg-genome-step{display:flex;align-items:center;gap:5px;min-width:0;padding:7px 5px;border:1px solid #45617b55;border-radius:9px;background:#0b1c2e;color:#879eb5;font-size:9px;line-height:1.55}.pg-genome-step i{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:#213449;color:#a8bed2;font-style:normal;font-weight:800}.pg-genome-step.active{border-color:#d8aa5b99;color:#f2d69a;background:#342b1d}.pg-genome-step.done{border-color:#49c9a477;color:#b8f5db;background:#103b35}.pg-genome-step.done i{background:#1b795e;color:#fff}.pg-creature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}.pg-creature-card{background:#0c2035;border:1px solid #42637c66;border-radius:10px;padding:7px}.pg-creature-art{position:relative;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse,#163a52,#071525)}.pg-creature-card canvas{display:block;width:100%;height:112px;background:#0a1828;border-radius:7px}.pg-creature-card img{display:block;width:100%;height:168px;object-fit:cover;object-position:center;border-radius:7px;background:#081521}.pg-creature-art-label{position:absolute;left:6px;bottom:6px;padding:4px 7px;border-radius:7px;background:#061321d9;border:1px solid #7acbd955;color:#bdefff;font-size:9px;pointer-events:none}.pg-creature-card b,.pg-creature-card small{display:block;margin:5px 0;font-size:10px}.pg-creature-card small{color:#a9c1d7}.pg-creature-card button{width:100%;white-space:normal}.pg-album-list{display:grid;gap:5px}.pg-album-item{padding:7px;border-radius:8px;background:#10243a;color:#bad3e7;font-size:10px}@media(max-width:650px){.pg-head-actions{flex-wrap:wrap;justify-content:flex-end}.pg-wallet{font-size:9px}.pg-intro-card{padding:18px}}";doc.head.appendChild(genomeIntroStyle);
     $("pgGenomeIntroContinue").addEventListener("click",continueIntoGenomeGame);
     $("pgWalletBtn").addEventListener("click",openWallet);
     $("pgAlbumBtn").addEventListener("click",()=>openAccountSection("commerceGallerySection"));
@@ -172,7 +172,7 @@
     function planetTitle(planet,index){return planet.discovered?planet.name:("سیارهٔ ناشناختهٔ "+(index+1));}
     function systemTitle(system,index){return system.discovered?system.name:("منظومهٔ ناشناختهٔ "+(index+1));}
     let genomeTicker=0,playerProfile=null,playerTokenBalance=null;
-    const genomeSessions=new Map(),genomePanelLoads=new Set();
+    const genomeSessions=new Map(),genomePanelLoads=new Set(),creaturePortraitLookups=new Map();
     let genomeLeaderboardFetchedAt=0,genomeLeaderboardLoading=false,pendingCreaturePlanetId=null;
     function updateWalletBadge(value){
       if(Number.isFinite(Number(value)))playerTokenBalance=Number(value);
@@ -301,6 +301,23 @@
         genomeLeaderboardFetchedAt=0;await loadGenomeLeaderboard(true);
       }catch(error){showNotice("امتیاز در جدول آنلاین ثبت نشد؛ بازی و ذخیرهٔ محلی ادامه دارد.");}
     }
+    function attachCachedCreaturePortrait(session,creature,card,art,canvas,artLabel){
+      const api=win.PlanetImageGeneration;if(!api||typeof api.getCachedPortraitForSpecimen!=="function")return;
+      const planetId=String(session.planet&&session.planet.id||""),speciesId=String(creature.id||""),key=planetId+":"+speciesId+":"+String(creature.dna||"");
+      let entry=creaturePortraitLookups.get(key);
+      const mount=record=>{
+        if(!record||!record.dataUrl||!art||!canvas||!canvas.isConnected||!card.isConnected)return;
+        const image=doc.createElement("img");image.dataset.planetAiPortrait="1";image.alt="پرترهٔ هوش مصنوعیِ "+String(creature.name||"موجود ژنومی");image.loading="lazy";image.src=record.dataUrl;
+        image.onerror=()=>{if(image.isConnected)image.remove();};
+        canvas.replaceWith(image);if(artLabel)artLabel.textContent="تصویر هوش مصنوعی";
+      };
+      if(entry){if(entry.record)mount(entry.record);else if(entry.promise)entry.promise.then(mount);return;}
+      entry={record:null,promise:null};creaturePortraitLookups.set(key,entry);
+      if(creaturePortraitLookups.size>300){const first=creaturePortraitLookups.keys().next().value;if(first!==key)creaturePortraitLookups.delete(first);}
+      const specimen=Object.assign({},creature,{planetId:planetId});
+      entry.promise=Promise.resolve().then(()=>api.getCachedPortraitForSpecimen(specimen)).then(record=>{entry.record=record||null;return entry.record;}).catch(()=>null);
+      entry.promise.then(mount);
+    }
     function renderGenomePanel(s){
       const daily=$("pgGenomeDaily"),status=$("pgGenomeStatus"),progress=$("pgGenomeProgress"),stats=$("pgGenomeStats"),grid=$("pgGenomeSpecies");
       if(!daily||!status)return;
@@ -313,6 +330,19 @@
         status.textContent=s.completed?"تکامل کامل شد؛ موجودات تازه آماده‌اند.":"در حال تکامل · "+Math.ceil(180-s.elapsedSeconds).toLocaleString("fa-IR")+" ثانیه باقی‌مانده";
         stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+(s.state?s.state.species.length:0).toLocaleString("fa-IR")+" گونه";
       }
+      const journey=$("pgGenomeJourney");
+      if(journey){
+        const living=s.state&&Array.isArray(s.state.species)?s.state.species.filter(x=>!x.extinct):[];
+        const steps=[
+          {label:"انتخاب ژنوم‌ها",done:s.selected.size>=2},
+          {label:"آغاز حیات",done:!!s.started},
+          {label:"پایان تکامل",done:!!s.completed},
+          {label:"ساخت گونهٔ ویژه",done:living.some(x=>x.special===true)},
+          {label:"ثبت در آلبوم",done:(s.specimens||[]).length>0}
+        ];
+        const active=steps.findIndex(step=>!step.done);
+        journey.innerHTML=steps.map((step,index)=>'<div class="pg-genome-step '+(step.done?'done':index===active?'active':'')+'"><i>'+(step.done?'✓':String(index+1))+'</i><span>'+step.label+'</span></div>').join("");
+      }
       loadGenomeLeaderboard(false);
       if(grid){
         grid.innerHTML="";
@@ -320,6 +350,8 @@
           const card=doc.createElement("article");card.className="pg-creature-card";
           const canvas=doc.createElement("canvas");canvas.width=260;canvas.height=140;
           const ctx=canvas.getContext("2d");if(ctx&&win.PlanetEvolutionModel)win.PlanetEvolutionModel.drawOrganism(ctx,x,{traits:x.traits,angle:0},130,72,23,1,1);
+          const art=doc.createElement("div");art.className="pg-creature-art";art.appendChild(canvas);
+          const artLabel=doc.createElement("span");artLabel.className="pg-creature-art-label";artLabel.textContent="پیش‌نمایش ژنوم";art.appendChild(artLabel);
           const name=doc.createElement("b");name.textContent=x.name||"گونهٔ دیجیتال";
           const meta=doc.createElement("small");meta.textContent=Number(x.bodyLengthCm||0).toLocaleString("fa-IR")+" سانتی‌متر · "+win.PlanetGenomeGame.sizeLabel(Number(x.bodyLengthCm)||3)+" · نسل "+Number(x.generation||0).toLocaleString("fa-IR");
           const button=doc.createElement("button");button.className="pg-btn";button.type="button";
@@ -331,7 +363,7 @@
           button.setAttribute("data-pg-action","collect-creature");button.setAttribute("data-pg-id",String(x.id));
           const actions=doc.createElement("div");actions.className="pg-genome-controls";
           [["✏️ نام‌گذاری","rename-creature"],["⚡ غول‌پیکر","boost-creature"],["🎨 تصویر AI","image-creature"]].forEach(([label,action])=>{const b=doc.createElement("button");b.className="pg-btn";b.type="button";b.textContent=label;b.setAttribute("data-pg-action",action);b.setAttribute("data-pg-id",String(x.id));actions.appendChild(b);});
-          card.append(canvas,name,meta,actions,button);grid.append(card);
+          card.append(art,name,meta,actions,button);grid.append(card);attachCachedCreaturePortrait(s,x,card,art,canvas,artLabel);
         });
       }
       const a=$("pgBreedParentA"),b=$("pgBreedParentB");
@@ -356,7 +388,7 @@
       panel.innerHTML='<h4>🧬 زیست‌کرهٔ اختصاصی سیاره</h4><p class="pg-genome-note">ژنوم‌های روز و امروز از زمین مادر می‌آیند؛ هر حساب و هر سیاره بذر و مسیر تکامل تصادفی مخصوص خود را دارد.</p>'+
         '<div id="pgGenomeDaily" class="pg-genome-list">در حال دریافت ژنوم‌های امروز…</div>'+
         '<div class="pg-genome-controls"><button class="pg-btn primary" id="pgPlantGenomes" data-pg-action="plant-genomes" type="button" disabled>ورود ژنوم‌ها به سیاره</button><label>سرعت تکامل <input id="pgGenomeSpeed" type="range" min="1" max="100" value="1"><b id="pgGenomeSpeedLabel">×۱</b></label></div>'+
-        '<div class="pg-genome-progress"><i id="pgGenomeProgress"></i></div><p id="pgGenomeStatus" class="pg-genome-note">در حال آماده‌سازی…</p><small id="pgGenomeStats" class="pg-genome-note"></small>'+
+        '<div class="pg-genome-progress"><i id="pgGenomeProgress"></i></div><h4>🎯 مأموریت امروز</h4><div id="pgGenomeJourney" class="pg-genome-journey" aria-live="polite"></div><p id="pgGenomeStatus" class="pg-genome-note">در حال آماده‌سازی…</p><small id="pgGenomeStats" class="pg-genome-note"></small>'+
         '<h4>🏆 نفرات برتر بازی ژنوم</h4><p class="pg-genome-note">رتبه‌بندی آنلاین بازیکنان بر اساس بهترین امتیاز ثبت‌شده در سیاره‌هایشان</p><div id="pgGenomeLeaderboard" class="pg-album-list">در حال دریافت رتبه‌بندی…</div><h4>✨ سازندهٔ آزاد موجودات</h4><p class="pg-genome-note">هر چیزی توصیف کنی می‌تواند ساخته شود؛ محدودیت طبیعت وجود ندارد.</p>'+
         '<label class="pg-genome-note">توصیف موجود<textarea id="pgCreatureBrief" rows="3" maxlength="1200" placeholder="مثلاً اژدهای کریستالی بنفش با شش بال، شاخ‌های طلایی و دم بلند..."></textarea></label>'+
         '<div class="pg-genome-controls"><input id="pgCreatureName" maxlength="48" placeholder="نام دلخواه موجود"><select id="pgCreatureDiet"><option value="omnivore">همه‌چیزخوار</option><option value="herbivore">گیاه‌خوار</option><option value="carnivore">گوشت‌خوار</option><option value="photosynthetic">نورخوار</option><option value="energy">انرژی‌خوار</option></select></div>'+
@@ -470,6 +502,13 @@
       }
       if(["create-creature","instant-evolution","boost-creature","breed-creature"].includes(action))await submitGenomeScore(s);
     }
+    win.addEventListener("planet:portrait-updated",function(event){
+      const detail=event&&event.detail||{},planetId=String(detail.planetId||""),speciesId=String(detail.speciesId||"");
+      if(!planetId||!speciesId)return;
+      const prefix=planetId+":"+speciesId+":";
+      for(const key of Array.from(creaturePortraitLookups.keys()))if(key.startsWith(prefix))creaturePortraitLookups.delete(key);
+      if(open){for(const session of genomeSessions.values())if(String(session.planet&&session.planet.id||"")===planetId){renderGenomePanel(session);break;}}
+    });
     function showIntro(){const el=$("pgGenomeIntro");if(el)el.classList.add("open");}
     function continueIntoGenomeGame(){
       const intro=$("pgGenomeIntro");if(intro)intro.classList.remove("open");
