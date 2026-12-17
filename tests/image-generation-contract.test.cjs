@@ -16,8 +16,8 @@ assert.ok(html.includes('<script src="./procedural-organism-3d.js"></script>\n<s
   "the 3D generator loads before the optional image generator");
 assert.ok(client.includes("getSpeciesSnapshot"), "image prompt uses the simulator's current species catalog");
 assert.ok(client.includes("Digital genome length:"), "prompt includes sequence provenance");
-assert.ok(client.includes("Environment from the simulation:"), "prompt includes simulated habitat and time");
-assert.ok(client.includes("not a preloaded species picture"), "image request asks for newly generated pixels");
+assert.ok(client.includes("Habitat: ") && client.includes("simulated timeline age"), "prompt includes simulated habitat and time");
+assert.ok(client.includes("do not use a stock species") && client.includes("Generate new image pixels"), "image request asks for newly generated pixels");
 assert.ok(client.includes("fetch(url.toString()"), "image generation calls the configured backend");
 assert.ok(!client.includes("data:image/png;base64,"), "no pre-generated PNG is embedded in the client module");
 assert.ok(worker.includes("https://api.openai.com/v1/images/generations"), "worker calls the image-generation API");
@@ -44,15 +44,17 @@ assert.ok(client.includes("function createVariation()") && client.includes("gene
 assert.ok(client.includes("variationMode:isVariation?'variation':'canonical'"), "the client tells the Worker whether this is a variation");
 assert.ok(client.includes("function generateOfflineSketch()"), "local procedural rendering remains an explicit separate action");
 assert.ok(client.includes("no procedural image was substituted"), "AI provider failures are reported rather than silently replaced by SVG");
+assert.ok(client.includes("replace(/\\/+$/,'')"), "image endpoint normalization removes trailing slashes safely");
+assert.ok(client.includes("variationButton.hidden=false"), "the AI variation control is shown");
 assert.ok(!client.includes("variationButton.hidden=true"), "the AI variation control is visible");
-assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
-assert.ok(client.includes("fixed-genome-"), "one genome always uses the same image seed");
+assert.ok(client.includes("IMAGE_DB") && client.includes("planet-genome-image-cache-v2"), "new anatomy prompts use a fresh IndexedDB cache namespace");
+assert.ok(client.includes("fixed-genome-"), "default offline sketches remain deterministically seeded");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
 assert.ok(worker.includes('const isVariation = body.variationMode === "variation"'), "Worker distinguishes an explicit new variation from the canonical image");
-assert.ok(worker.includes("const cachedImage = cacheKey ? await env.ORGANISM_IMAGES.get(cacheKey) : null"), "variations bypass the genome-only R2 cache");
-assert.ok(worker.includes("if (cacheKey) {") && worker.includes("await env.ORGANISM_IMAGES.put(cacheKey"), "only the canonical image is persisted globally");
+assert.ok(worker.includes("const cachedImage = cacheKey ? await env.ORGANISM_IMAGES.get(cacheKey) : null") && worker.includes('"genomes/v2/" + genomeHash + "/" + promptHash + ".png"'), "variations bypass the versioned prompt-aware R2 cache");
+assert.ok(worker.includes("if (cacheKey) {") && worker.includes("await env.ORGANISM_IMAGES.put(cacheKey") && worker.includes("promptHash, model: model"), "only canonical prompt-specific images are persisted globally");
 assert.ok(client.includes("An original image was generated locally"), "the UI honestly identifies offline procedural output");
-assert.ok(client.includes("generateOffline(hash)"), "the online failure path falls back to a stable genome-keyed local image");
+assert.ok(client.includes("generateOffline(hash,variationId)"), "the explicit local sketch action supports a new offline seed");
 assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is exposed for direct testing");
 
 console.log("PLANET image-generation contract passed: online API safety, offline genome-driven generation, Android packaging, PWA cache and syntax wiring.");
