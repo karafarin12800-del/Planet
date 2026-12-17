@@ -50,7 +50,7 @@
   async function listImageCache(){const db=await openImageDB();if(!db)return [];return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});}
   async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,''),identity=dna+'|'+String(species&&species.planetId||'earth')+'|'+String(species&&species.planetFingerprint||'')+'|'+String(species&&species.habitat||'')+'|'+String(species&&species.form||'')+'|'+String(species&&species.creativeBrief||'')+'|'+String(species&&species.diet||'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   async function portraitCacheHash(species,variation,prompt){
-    const base=await genomeHash(species),identity='planet-portrait-v4-premium-game-art|'+base+'|'+String(variation||'primary-v2')+'|'+String(prompt||'').trim();
+    const base=await genomeHash(species),identity='planet-portrait-v5-anatomy-diversity|'+base+'|'+String(variation||'primary-v2')+'|'+String(prompt||'').trim();
     if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
     let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');
   }
@@ -135,6 +135,7 @@
   function clearOutput(){generated=null;output.removeAttribute('src');output.style.display='none';placeholder.style.display='block';placeholder.textContent=tr('هنوز تصویری تولید نشده است.','No image has been generated yet.');downloadButton.disabled=true;}
   function openForSpecies(id,source){
     const s=getSpecies(id,source);if(!s){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
+    if(isBotanicalSpecimen(s)){alert(tr('برای موجودات گیاهی و رشته‌ای تصویر جانوری تولید نمی‌شود؛ آن‌ها در زیست‌کره باقی می‌مانند.','Botanical and filamentous organisms are kept in the biosphere and do not receive creature portraits.'));return;}
     selected=s;overlay.classList.add('open');document.documentElement.style.overflow='hidden';
     $('planet-image-title').textContent=tr('تولید تصویر مولد از ژنوم و محیط','Generate an AI image from genome + environment');
     $('planet-image-intro').textContent=tr('تصویر توسط مدل مولد و بر اساس صفات محاسبه‌شده از ژنوم دیجیتال، زیستگاه و مرحلهٔ زمانی ساخته می‌شود؛ تصویر از پیش در برنامه ذخیره نشده است. نگاشت DNA این شبیه‌سازی فرضی است، نه پیش‌بینی زیستی معتبر.','The image model generates new pixels using digital-genome traits, habitat and timeline stage; no prepared image is bundled. The DNA mapping is illustrative, not validated biological prediction.');
@@ -367,6 +368,7 @@
     container.querySelectorAll('.species-item').forEach(row=>{
       const existing=row.querySelector('[data-species-id]');if(!existing)return;const id=existing.getAttribute('data-species-id');
       if(row.querySelector('[data-planet-ai-image-id]'))return;
+      const species=getSpecies(id,'legacy');if(!species||isBotanicalSpecimen(species))return;
       const actions=document.createElement('div');actions.className='planet-image-row-actions';
       const button=document.createElement('button');button.type='button';button.dataset.planetAiImageId=id;button.textContent=tr('✨ تولید تصویر هوش مصنوعی','✨ Generate AI image');
       button.addEventListener('click',()=>openForSpecies(id,'legacy'));actions.appendChild(button);
