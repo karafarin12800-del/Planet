@@ -285,9 +285,10 @@
   }
   function createVariation(){
     if(!selected||busy)return;
+    const canonicalPrompt=promptInput.value;
     const variationId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
     promptInput.value=buildPrompt(selected,variationId);
-    generate(variationId);
+    generate(variationId).finally(()=>{promptInput.value=canonicalPrompt;});
   }
   async function generateOfflineSketch(){
     if(!selected||busy)return;
