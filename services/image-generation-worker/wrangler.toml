@@ -7,7 +7,6 @@ workers_dev = true
 OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst"
 OPENAI_IMAGE_QUALITY = "xhigh"
 OPENAI_IMAGE_SIZE = "1536x1536"
-OPENAI_IMAGE_COMPLEXITY = "high"
 ALLOWED_ORIGINS = "https://karafarin12800-del.github.io"
 
 [[r2_buckets]]
