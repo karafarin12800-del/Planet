@@ -9,7 +9,7 @@
   const $=id=>document.getElementById(id), lang=()=>String(document.documentElement.lang||'fa').toLowerCase().startsWith('en');
   const tr=(fa,en)=>lang()?en:fa, clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
   let selected=null, generated=null, busy=false, nextAllowedAt=0, activeVariation='primary-v2';
-  const autoQueue=[],autoQueued=new Set();let autoQueueRunning=false;
+  
   const style=document.createElement('style');
   style.textContent=String.raw`
 #planet-image-generator{position:fixed;inset:0;z-index:120000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(1,7,17,.84);backdrop-filter:blur(12px)}
@@ -44,7 +44,9 @@
   const IMAGE_DB='planet-genome-image-cache-v2',IMAGE_STORE='images';
   function openImageDB(){return new Promise(resolve=>{if(!window.indexedDB){resolve(null);return;}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE,{keyPath:'genomeHash'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});}
   async function readImageCache(hash){const db=await openImageDB();if(!db)return null;return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).get(hash);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);});}
-  async function writeImageCache(hash,dataUrl,source,species){const db=await openImageDB();if(!db)return false;return new Promise(resolve=>{const tx=db.transaction(IMAGE_STORE,'readwrite');tx.objectStore(IMAGE_STORE).put({genomeHash:hash,dataUrl,source,createdAt:Date.now(),speciesName:String(species&&species.name||''),speciesId:String(species&&species.id||''),planetId:String(species&&species.planetId||''),form:String(species&&species.form||''),bodyLengthCm:Number(species&&species.bodyLengthCm)||0});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);});}
+  function portraitTraits(species){const p=getPhenotype(species)||{},a=p.appearance||{};const profile=window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(species,p);const bucket=(v,step)=>Math.round((Number(v)||0)/step);return{profile,nonAnimal:!!(profile&&profile.nonAnimal)||p.photosynthetic===true,morphologyFamily:profile&&profile.family||String(species&&species.form||'unknown'),visualSignature:[profile&&profile.family||species&&species.form||'unknown',Number.isFinite(Number(a.limbCount))?Math.round(Number(a.limbCount)):'?',bucket(a.segmentCount,2),bucket(a.wingSpan||a.appendageLength,.35),bucket(a.tailLength,.35),bucket(a.finSize,.35),bucket((Number(a.bodyLength)||1)/Math.max(.1,Number(a.bodyWidth)||1),.25)].join('|')};}
+  function isBotanicalSpecimen(species){const s=species||{},form=String(s.form||'').toLowerCase(),diet=String(s.diet||'').toLowerCase();if(diet==='photosynthetic'||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/.test(form))return true;return portraitTraits(s).nonAnimal;}
+  async function writeImageCache(hash,dataUrl,source,species){const db=await openImageDB();if(!db)return false;const traits=portraitTraits(species);return new Promise(resolve=>{const tx=db.transaction(IMAGE_STORE,'readwrite');tx.objectStore(IMAGE_STORE).put({genomeHash:hash,dataUrl,source,createdAt:Date.now(),speciesName:String(species&&species.name||''),speciesId:String(species&&species.id||''),planetId:String(species&&species.planetId||''),form:String(species&&species.form||''),diet:String(species&&species.diet||''),bodyLengthCm:Number(species&&species.bodyLengthCm)||0,morphologyFamily:traits.morphologyFamily,nonAnimal:traits.nonAnimal,visualSignature:traits.visualSignature});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);});}
   async function listImageCache(){const db=await openImageDB();if(!db)return [];return new Promise(resolve=>{const req=db.transaction(IMAGE_STORE,'readonly').objectStore(IMAGE_STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([]);});}
   async function genomeHash(species){const dna=String(species&&species.dna||'').toUpperCase().replace(/[^ACGT]/g,''),identity=dna+'|'+String(species&&species.planetId||'earth')+'|'+String(species&&species.planetFingerprint||'')+'|'+String(species&&species.habitat||'')+'|'+String(species&&species.form||'')+'|'+String(species&&species.creativeBrief||'')+'|'+String(species&&species.diet||'');if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}let h=2166136261;for(let i=0;i<identity.length;i++){h^=identity.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
   async function portraitCacheHash(species,variation,prompt){
@@ -115,7 +117,7 @@
       'Sequence-derived illustrative morphology constraints: '+shape+'.',
       (morphology.family==='photosynthetic-colony'||morphology.family==='filamentous' ? 'This is a non-animal organism. Show its complete biological structure, including the full colony, root system, filaments or outermost branches. Do not compare it to a mouse or add animal anatomy.' : 'Estimated in-game body length: '+Number(s.bodyLengthCm||0).toFixed(1)+' cm. Keep the scale and proportions consistent with this measurement, and show the entire organism.'),
       'Anatomy and silhouette requirement: show the complete organism, never a close crop. Classified morphology family: '+morphology.family+'; silhouette: '+morphology.silhouette+'. '+morphology.instructions+' Every appendage and surface structure must attach naturally to the body plan; do not invent extra limbs or decorative anatomy. Static natural-history hero portrait.',
-      'Species-to-species diversity rule: do not reuse a generic stock mammal silhouette. Make the outer contour, body orientation, appendage count and placement, head location, locomotion and dominant feature visibly distinct according to this genome and morphology family. Never add a default four-legged torso to biped, limbless, aquatic, botanical, filamentous or insectoid organisms.',
+      'Species-to-species diversity rule: do not reuse a generic stock mammal silhouette, fish-shaped capsule, beetle shell or the same creature with only a different colour. Make the outer contour, body orientation, appendage count and placement, head location, locomotion and dominant feature visibly distinct according to this genome and morphology family. Never add a default four-legged torso to biped, limbless, aquatic, botanical, filamentous or insectoid organisms. If the measured body plan is not aquatic, do not make a fish; if it is not insectoid, do not make a beetle.',
       'Environment from the simulation: '+env.setting+'; simulation timeline age '+env.ageMa.toFixed(1)+' million years ('+env.stage+'); habitat='+env.habitat+'; model-estimated preferred temperature '+env.temperature+'. The organism must visibly interact with the matching environment.',
       evidence,
       'Generation '+(Number(s.generation)||0)+'. Variation identifier '+variation+'. Preserve the genome-derived body plan while allowing a genuinely different pose, view angle, surface pattern and scene staging for each variation.',
@@ -143,6 +145,7 @@
   }
   function openForSpecimen(s){
     if(!s||!s.dna){alert(tr('اطلاعات ژنوم این جاندار در دسترس نیست.','The organism genome snapshot is unavailable.'));return;}
+    if(isBotanicalSpecimen(s)){alert(tr('برای موجودات گیاهی و رشته‌ای تصویر جانوری تولید نمی‌شود؛ آن‌ها در زیست‌کره باقی می‌مانند.','Botanical and filamentous organisms are kept in the biosphere and do not receive creature portraits.'));return;}
     selected=s;overlay.classList.add('open');document.documentElement.style.overflow='hidden';
     $('planet-image-title').textContent=tr('ساخت تصویر اختصاصی موجود','Create a custom creature image');
     $('planet-image-intro').textContent=tr('مدل تصویر بر اساس توضیحات بازیکن، ژنوم، غذا و زیستگاه این موجود تصویر تازه می‌سازد.','The image model creates a new image from the player brief, genome, diet and habitat.');
@@ -338,15 +341,26 @@
     });
   }
   function isPortraitEligible(s){
-    if(!s||s.extinct||s.special!==true||Number(s.bodyLengthCm||0)<=10)return false;
-    const form=String(s.form||'').toLowerCase(),profile=window.PlanetOrganismMorphology&&window.PlanetOrganismMorphology.classify(s,s.traits);
-    return !(profile&&profile.nonAnimal)&&!/microbe|bacter|fung|plant|tree|flora|filament|colony|photosynthetic/.test(form);
+    if(!s||s.extinct||s.special!==true||Number(s.bodyLengthCm||0)<=10||isBotanicalSpecimen(s))return false;
+    const form=String(s.form||'').toLowerCase();
+    return !/microbe|bacter/.test(form);
   }
-  function pumpAutoQueue(){if(autoQueueRunning||busy||!autoQueue.length)return;autoQueueRunning=true;const s=autoQueue.shift();selected=s;activeVariation='primary-v2';promptInput.value=buildPrompt(s,activeVariation);Promise.resolve(generate()).finally(()=>{autoQueueRunning=false;setTimeout(pumpAutoQueue,9000);});}
-  async function scanEligibleSpecies(){const api=window.PlanetWorldLifeAPI;if(!api||typeof api.getSpeciesSnapshot!=='function')return;let list=[];try{list=api.getSpeciesSnapshot()||[];}catch(_){}for(const s of list){if(!isPortraitEligible(s))continue;const base=await genomeHash(s);if(autoQueued.has(base))continue;autoQueued.add(base);const cacheKey=await portraitCacheHash(s,'primary-v2',buildPrompt(s,'primary-v2'));const cached=await readImageCache(cacheKey);if(cached)continue;autoQueue.push(s);}addWorldButtons();pumpAutoQueue();}
+  async function scanEligibleSpecies(){addWorldButtons();}
   async function showCollection(){
     let box=document.getElementById('planet-creature-gallery');if(!box){box=document.createElement('div');box.id='planet-creature-gallery';box.style.cssText='position:fixed;z-index:120100;inset:0;display:none;overflow:auto;padding:14px;background:#020914ed;color:#eaf6ff;font-family:Tahoma';box.innerHTML='<section style="max-width:900px;margin:2vh auto;background:#0b1b2d;border:1px solid #4a829d66;border-radius:18px;padding:15px"><header style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:17px">🏆 کلکسیون تصاویر موجودات</h2><button id="planet-creature-gallery-close" class="planet-img-action">بستن ×</button></header><p id="planet-creature-gallery-count" style="font-size:11px;color:#9fc4d8"></p><div id="planet-creature-gallery-grid" class="planet-collection-grid"></div></section>';document.body.appendChild(box);box.querySelector('#planet-creature-gallery-close').onclick=()=>box.style.display='none';box.addEventListener('click',e=>{if(e.target===box)box.style.display='none';});}
-    const active=window.PlanetWorldLifeAPI&&window.PlanetWorldLifeAPI.getActivePlanetId?window.PlanetWorldLifeAPI.getActivePlanetId():'';const items=(await listImageCache()).filter(x=>!active||!x.planetId||x.planetId===active).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));box.querySelector('#planet-creature-gallery-count').textContent=tr('تصاویر ثبت‌شده در این سیاره: ','Portraits saved for this planet: ')+items.length;const grid=box.querySelector('#planet-creature-gallery-grid');grid.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.className='planet-collection-card';const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.speciesName||'Planet creature';const name=document.createElement('b');name.textContent=item.speciesName||tr('موجود دیجیتال','Digital organism');const meta=document.createElement('small');meta.textContent=(item.form||'')+' · '+Number(item.bodyLengthCm||0).toLocaleString('fa-IR')+' cm';card.append(img,name,meta);grid.appendChild(card);});box.style.display='block';
+    const active=window.PlanetWorldLifeAPI&&window.PlanetWorldLifeAPI.getActivePlanetId?window.PlanetWorldLifeAPI.getActivePlanetId():'';
+    const cached=await listImageCache(),seenImages=new Set(),seenShapes=new Set(),items=[];
+    cached.filter(x=>x&&x.source==='ai'&&x.dataUrl&&(!active||!x.planetId||x.planetId===active)&&x.nonAnimal!==true&&!isBotanicalSpecimen({form:x.form,diet:x.diet})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(item=>{
+      const imageKey=String(item.dataUrl).slice(0,160)+String(item.dataUrl).length;
+      const formKey=String(item.visualSignature||([item.morphologyFamily||'',item.form||'unknown'].join('|'))).toLowerCase();
+      const speciesKey=String(item.planetId||'')+'|'+String(item.speciesId||'');
+      if(seenImages.has(imageKey)||seenShapes.has(formKey)||seenShapes.has(speciesKey))return;
+      seenImages.add(imageKey);seenShapes.add(formKey);seenShapes.add(speciesKey);items.push(item);
+    });
+    box.querySelector('#planet-creature-gallery-count').textContent=tr('پرتره‌های واقعی AI و غیرتکراری در این سیاره: ','Unique AI creature portraits on this planet: ')+items.length;
+    const grid=box.querySelector('#planet-creature-gallery-grid');grid.innerHTML='';
+    if(!items.length){const empty=document.createElement('p');empty.className='pg-empty';empty.textContent=tr('هنوز پرترهٔ واقعی و متفاوتی برای این سیاره ثبت نشده است. پیش‌نمایش‌های محلی و تصاویر قدیمی/تکراری در کلکسیون نمایش داده نمی‌شوند.','No unique AI portraits are saved for this planet yet. Local previews and old/duplicate images are not shown in the gallery.');grid.appendChild(empty);}
+    items.forEach(item=>{const card=document.createElement('div');card.className='planet-collection-card';const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.speciesName||'Planet creature';img.loading='lazy';const name=document.createElement('b');name.textContent=item.speciesName||tr('موجود دیجیتال','Digital organism');const meta=document.createElement('small');meta.textContent=(item.form||'')+' · '+Number(item.bodyLengthCm||0).toLocaleString('fa-IR')+' cm · AI';card.append(img,name,meta);grid.appendChild(card);});box.style.display='block';
   }
   function addButtons(container){
     if(!container)return;
@@ -366,11 +380,11 @@
     const catalog=$('speciesList');if(catalog){addButtons(catalog);new MutationObserver(()=>addButtons(catalog)).observe(catalog,{childList:true,subtree:true});}
     const galleryButton=document.createElement('button');galleryButton.type='button';galleryButton.className='planet-collection-launch';galleryButton.textContent='🏆 کلکسیون تصاویر';galleryButton.addEventListener('click',showCollection);document.body.appendChild(galleryButton);
     const worldGrid=document.getElementById('pbSpeciesGrid');if(worldGrid)new MutationObserver(()=>addWorldButtons()).observe(worldGrid,{childList:true,subtree:true});
-    setInterval(()=>{scanEligibleSpecies().catch(()=>{});},6000);scanEligibleSpecies().catch(()=>{});
+    scanEligibleSpecies().catch(()=>{});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
   window.PlanetImageGeneration={getCachedPortraitForSpecimen:async specimen=>{
-    if(!specimen||!specimen.dna)return null;
+    if(!specimen||!specimen.dna||!isPortraitEligible(specimen))return null;
     const variation='primary-v2',prompt=buildPrompt(specimen,variation),hash=await portraitCacheHash(specimen,variation,prompt),record=await readImageCache(hash);
     if(!record||record.source!=='ai'||!record.dataUrl)return null;
     return {dataUrl:record.dataUrl,source:record.source,createdAt:Number(record.createdAt)||0};
