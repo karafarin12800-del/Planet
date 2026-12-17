@@ -39,13 +39,13 @@ assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon
 assert.ok(setup.includes("OPENAI_API_KEY"), "setup explains server-only API credentials");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
-assert.ok(client.includes("if(!endpoint||!access){generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species);return;}"), "offline image is stable and persisted by prompt-aware identity");
+assert.ok(client.includes("if(!endpoint||!access){") && client.includes("A simple preview will not be saved as a final image"), "AI generation pauses when the Worker is missing instead of silently saving procedural fallback images");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
 assert.ok(client.includes("portraitCacheHash(species,variation,prompt)") && client.includes("primary-v2"), "default image identity is stable while variations use distinct prompt-aware cache keys");
 assert.ok(worker.includes("env.ORGANISM_IMAGES.get(cacheKey)") && worker.includes("env.ORGANISM_IMAGES.put(cacheKey"), "R2 keeps one global image per genome");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
-assert.ok(client.includes("A local genome-and-habitat portrait was created"), "the UI honestly identifies offline procedural output");
-assert.ok(client.includes("generateOffline(hash,variation)"), "the online failure path falls back to a prompt/variation-keyed local image");
+assert.ok(client.includes("A local genome-and-habitat portrait was created"), "the optional procedural renderer remains separately identifiable");
+assert.ok(client.includes("No low-detail fallback was saved") && !client.includes("generateOffline(hash,variation);await writeImageCache(hash,generated,'procedural',species)"), "network failures never create or persist a low-quality substitute");
 assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is exposed for direct testing");
 
 
