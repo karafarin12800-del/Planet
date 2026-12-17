@@ -36,11 +36,21 @@ assert.ok(threeD.includes("implicit tissue field + marching tetrahedra; no taxon
 assert.ok(setup.includes("OPENAI_API_KEY"), "setup explains server-only API credentials");
 
 assert.ok(client.includes("function generateOfflineSVG"), "the app has a local genome-driven procedural image generator");
-assert.ok(client.includes("if(!endpoint||!access){generateOffline(hash);await writeImageCache(hash,generated,'procedural');return;}"), "offline image is stable and persisted by genome hash");
+assert.ok(client.includes("function morphologyDescription(form,a)"), "AI prompt uses descriptive anatomy rather than only abstract indices");
+for (const form of ["digital-multicellular","digital-filament","digital-photosynthetic-colony","digital-motile-form","aquatic","microbe"]) {
+  assert.ok(client.includes(form + ":"), "AI prompt defines a distinct body plan for " + form);
+}
+assert.ok(client.includes("function createVariation()") && client.includes("generate(variationId)"), "the variation button requests a fresh model render");
+assert.ok(client.includes("variationMode:isVariation?'variation':'canonical'"), "the client tells the Worker whether this is a variation");
+assert.ok(client.includes("function generateOfflineSketch()"), "local procedural rendering remains an explicit separate action");
+assert.ok(client.includes("no procedural image was substituted"), "AI provider failures are reported rather than silently replaced by SVG");
+assert.ok(!client.includes("variationButton.hidden=true"), "the AI variation control is visible");
 assert.ok(client.includes("IMAGE_DB"), "generated images are stored persistently in IndexedDB");
 assert.ok(client.includes("fixed-genome-"), "one genome always uses the same image seed");
-assert.ok(worker.includes("env.ORGANISM_IMAGES.get(cacheKey)") && worker.includes("env.ORGANISM_IMAGES.put(cacheKey"), "R2 keeps one global image per genome");
 assert.ok(worker.includes("const genome = typeof body.genome"), "server cache key is derived from the submitted genome");
+assert.ok(worker.includes('const isVariation = body.variationMode === "variation"'), "Worker distinguishes an explicit new variation from the canonical image");
+assert.ok(worker.includes("const cachedImage = cacheKey ? await env.ORGANISM_IMAGES.get(cacheKey) : null"), "variations bypass the genome-only R2 cache");
+assert.ok(worker.includes("if (cacheKey) {") && worker.includes("await env.ORGANISM_IMAGES.put(cacheKey"), "only the canonical image is persisted globally");
 assert.ok(client.includes("An original image was generated locally"), "the UI honestly identifies offline procedural output");
 assert.ok(client.includes("generateOffline(hash)"), "the online failure path falls back to a stable genome-keyed local image");
 assert.ok(client.includes("generateOfflineSVG:id=>"), "the generated SVG path is exposed for direct testing");
