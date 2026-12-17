@@ -100,7 +100,8 @@
   function commerceApiContext(){
     const api=window.PlanetCommerceClient;
     if(!api||typeof api.getApiBase!=='function'||typeof api.getToken!=='function')return null;
-    const base=String(api.getApiBase()||'').replace(/\\/+$/,''),token=String(api.getToken()||'');
+    const base=String(api.getApiBase()||'').replace(/\/+$/,'');
+    const token=String(api.getToken()||'');
     if(!base||!token)return null;
     try{const u=new URL(base);if(u.protocol!=='https:'&&u.hostname!=='localhost'&&u.hostname!=='127.0.0.1')return null;}catch(_){return null;}
     return {base,token};
