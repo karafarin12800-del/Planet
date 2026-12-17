@@ -96,6 +96,8 @@ const fs=require("node:fs");
  assert.ok(source.includes("SPECIMEN_NOT_MARKET_ELIGIBLE"),"server refuses common or undersized listings");
  assert.ok(source.includes('if(!marketEligible) return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);'),"server refuses common species at album registration, not only at sale time");
  assert.ok(source.includes("isNonCreatureForm(form)") && source.includes("isNonCreatureForm(owned.form)"),"server blocks botanical and filamentous forms from the creature market");
+ assert.ok(source.includes('diet=String(b?.diet||"").slice(0,30)') && source.includes("isNonCreatureForm(form,diet)"),"server rejects photosynthetic samples even if their form label is generic");
+ assert.ok(ui.includes("diet:specimen.diet"),"client sync forwards persisted diet for server-side botanical safeguards");
  assert.ok(source.includes("lower(s.form) NOT LIKE '%photosynth%'"),"market listings and purchases exclude botanical forms");
  assert.ok(source.includes("body_length_cm"),"server persists creature size and market eligibility");
  assert.ok(source.includes("BAZAAR_RECEIPT_ALREADY_USED"),"a receipt cannot be replayed into another account");
