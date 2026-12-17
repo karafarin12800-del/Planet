@@ -121,7 +121,7 @@ jobs:
         run: |
           node --check planet-autonomous-evolution.js
           node tests/planet-autonomous-evolution.test.cjs
-          node tests/planet-three-world-organism.test.cjs
+          node tests/planet-three-world-evolution.test.cjs
           node --check planet-genome-game.js
           node --check planet-galaxy-viewer.js
           node --check planet-image-generation.js
