@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const client=window.PlanetCommerceClient;
 function status(value){const el=$("commerceStatus");if(el)el.textContent=String(value||"");}
+function isAnimalForm(form){return !/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
 function insufficientTokens(error){return /INSUFFICIENT_TOKENS|توکن کافی|اعتبار کافی/i.test(String(error&&error.message||error||""));}
 function routeToWalletIfInsufficient(error){
  if(!insufficientTokens(error))return false;
@@ -53,7 +54,7 @@ async function refresh(){
    });
    if(ownedIds.has(planet.id))catalogBox.lastElementChild.querySelector("button").disabled=true;
   });
-  const specimens=collection.specimens||[],own=specimens.filter(x=>x.status==="owned"),eligibleOwn=own.filter(x=>Number(x.market_eligible)===1),myBox=$("commerceMySpecimens");myBox.textContent="";fillOwnSelect(eligibleOwn);
+  const specimens=collection.specimens||[],own=specimens.filter(x=>x.status==="owned"&&isAnimalForm(x.form)),eligibleOwn=own.filter(x=>Number(x.market_eligible)===1),myBox=$("commerceMySpecimens");myBox.textContent="";fillOwnSelect(eligibleOwn);
   own.forEach(x=>row(myBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · نسل "+Number(x.generation||0)+(Number(x.market_eligible)===1?" · آمادهٔ فروش":" · نگهداری در آلبوم"),Number(x.market_eligible)===1?"انتخاب برای فروش":"در آلبوم",()=>{if(Number(x.market_eligible)===1){$("commerceOwnSpecimen").value=String(x.id);$("commerceSpecimenPrice").focus();}}));
   specimens.filter(x=>x.status==="listed").forEach(x=>row(myBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · آگهی فعال","لغو آگهی",async()=>{
    try{await client.cancelListing(x.listing_id);status("آگهی لغو شد و نمونه به کلکسیون برگشت.");await refresh();}catch(error){status(error.message);}
