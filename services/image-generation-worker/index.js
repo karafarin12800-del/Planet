@@ -313,7 +313,7 @@ export default {
     const contentType = multipartRequest.headers.get("content-type") || "multipart/form-data";
 
     try {
-      const result = await env.AI.run(model, { multipart: { body: multipartRequest.body, contentType } });
+      const result = await env.AI.run(model, { multipart: { body: multipartRequest.body, contentType: contentType } });
       const imageBase64 = result && typeof result.image === "string" ? result.image : "";
       if (!imageBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) throw new Error("Workers AI returned no valid encoded image.");
       if (imageBase64.length > MAX_STORED_IMAGE_BASE64) throw new Error("The generated image is too large for shared D1 storage; no image was saved.");
