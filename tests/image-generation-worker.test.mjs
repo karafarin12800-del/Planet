@@ -21,7 +21,7 @@ const env = {
       modelCalls++;
       lastModel = model;
       assert.ok(options.multipart && options.multipart.body, "FLUX.2 Dev receives multipart input");
-      lastForm = await new Response(options.multipart.body).formData();
+      lastForm = await new Response(options.multipart.body, { headers: { "content-type": options.multipart.contentType } }).formData();
       assert.equal(options.multipart.contentType.includes("multipart/form-data"), true);
       return { image: generatedPng };
     }
