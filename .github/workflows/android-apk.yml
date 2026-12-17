@@ -37,7 +37,7 @@ on:
       - 'gradle.properties'
       - '.github/workflows/android-apk.yml'
   pull_request:
-    branches: [main]
+    branches: [main, planet-vip-commerce]
     paths:
       - 'genome-evidence.html'
       - 'index.html'
