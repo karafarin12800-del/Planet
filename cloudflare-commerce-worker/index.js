@@ -178,7 +178,7 @@ async function route(req, env, url) {
     if(!body||typeof body!=="object"||Array.isArray(body))return response({error:"INVALID_IMAGE_REQUEST"},400);
     const planetId=String(body.planetId||"").trim();
     if(!planetId||planetId.length>180||typeof body.planetKey!=="string"||!/^[a-f0-9]{64}$/i.test(body.planetKey))return response({error:"INVALID_PLANET_IDENTITY"},400);
-    const canonicalPlanetKey=await sha256("planet-portrait-slot-v2|"+planetId);
+    const canonicalPlanetKey=await sha256("planet-portrait-slot-v3|"+planetId);
     if(canonicalPlanetKey!==body.planetKey.toLowerCase())return response({error:"PLANET_IDENTITY_MISMATCH"},400);
     return proxyPlanetImage(env,"/generate","POST","",body);
   }
