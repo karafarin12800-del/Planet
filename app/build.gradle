@@ -26,6 +26,7 @@ android {
         targetSdk 36
         versionCode 10
         versionName "1.0.9"
+        // Keep this release version aligned with the Cafe Bazaar APK verifier in android-apk.yml.
         buildConfigField "String", "PLANET_GOOGLE_WEB_CLIENT_ID", buildConfigString(googleWebClientId)
         buildConfigField "String", "PLANET_BAZAAR_RSA_PUBLIC_KEY", buildConfigString(bazaarRsaPublicKey)
     }
