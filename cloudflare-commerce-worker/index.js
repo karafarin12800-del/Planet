@@ -75,7 +75,7 @@ const VIP_DAILY_GRANT = 10;
 const WELCOME_GRANT = 120;
 const STARTER_GRANT = 20;
 const GALLERY_ENTRY_GRANT = 10;
-const CREATOR_COMMISSION_RATE = 0.05;
+const PLATFORM_MARKET_FEE_RATE = 0.05;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const PLANET_TYPES=[
 {id:"terrestrial",label:"سنگی",biomes:["دشت","کوهستان","بیابان","جنگل"],radius:[4200,8200],water:[0.05,0.65],temp:[-25,42]},
@@ -469,25 +469,19 @@ async function route(req, env, url) {
     const b=await jsonBody(req),listingId=String(b?.listingId||"");
     const listing=await env.DB.prepare("SELECT l.id,l.specimen_id,l.seller_id,l.price FROM listings l JOIN specimens s ON s.id=l.specimen_id WHERE l.id=? AND l.status='active' AND l.price>=50 AND s.market_eligible=1 AND lower(s.form) NOT LIKE '%plant%' AND lower(s.form) NOT LIKE '%tree%' AND lower(s.form) NOT LIKE '%flora%' AND lower(s.form) NOT LIKE '%photosynth%' AND lower(s.form) NOT LIKE '%fung%' AND lower(s.form) NOT LIKE '%mycel%' AND lower(s.form) NOT LIKE '%hypha%' AND lower(s.form) NOT LIKE '%filament%' AND lower(s.form) NOT LIKE '%colony%'").bind(listingId).first();
     if(!listing||listing.seller_id===user.id) return response({error:"LISTING_UNAVAILABLE"},404);
-    if(!env.CREATOR_USER_ID) return response({error:"CREATOR_ACCOUNT_NOT_CONFIGURED"},503);
-    const creator=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(String(env.CREATOR_USER_ID)).first();
-    const creatorWallet=creator?await env.DB.prepare("SELECT user_id FROM wallets WHERE user_id=?").bind(creator.id).first():null;
-    if(!creator||!creatorWallet) return response({error:"CREATOR_ACCOUNT_NOT_CONFIGURED"},503);
-    const balance=await env.DB.prepare("SELECT balance FROM wallets WHERE user_id=?").bind(user.id).first();
-    if((balance?.balance||0)<listing.price) return response({error:"INSUFFICIENT_TOKENS"},402);
-    const fee=Math.round(listing.price*CREATOR_COMMISSION_RATE),sellerNet=listing.price-fee,tx=crypto.randomUUID();
+    const fee=Math.round(listing.price*PLATFORM_MARKET_FEE_RATE),sellerNet=listing.price-fee,tx=crypto.randomUUID();
     const results=await env.DB.batch([
-      env.DB.prepare("UPDATE listings SET status='sold',buyer_id=?,sold_at=datetime('now') WHERE id=? AND status='active' AND price>=50 AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND balance>=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM specimens WHERE id=? AND owner_id=? AND status='listed')").bind(user.id,listingId,user.id,listing.price,listing.seller_id,creator.id,listing.specimen_id,listing.seller_id),
+      env.DB.prepare("UPDATE listings SET status='sold',buyer_id=?,sold_at=datetime('now') WHERE id=? AND status='active' AND price>=50 AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND balance>=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM platform_treasury WHERE id=1) AND EXISTS(SELECT 1 FROM specimens WHERE id=? AND owner_id=? AND status='listed')").bind(user.id,listingId,user.id,listing.price,listing.seller_id,listing.specimen_id,listing.seller_id),
       env.DB.prepare("UPDATE wallets SET balance=balance-? WHERE user_id=? AND balance>=? AND changes()=1").bind(listing.price,user.id,listing.price),
       env.DB.prepare("UPDATE wallets SET balance=balance+? WHERE user_id=? AND changes()=1").bind(sellerNet,listing.seller_id),
-      env.DB.prepare("UPDATE wallets SET balance=balance+? WHERE user_id=? AND changes()=1").bind(fee,creator.id),
       env.DB.prepare("UPDATE specimens SET owner_id=?,status='owned' WHERE id=? AND owner_id=? AND status='listed' AND changes()=1").bind(user.id,listing.specimen_id,listing.seller_id),
+      env.DB.prepare("UPDATE platform_treasury SET balance=balance+?,updated_at=datetime('now') WHERE id=1 AND changes()=1").bind(fee),
       env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_buy',? WHERE changes()=1").bind(user.id,-listing.price,tx+":buyer"),
       env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_sale',? WHERE changes()=1").bind(listing.seller_id,sellerNet,tx+":seller"),
-      env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_creator_fee',? WHERE changes()=1").bind(creator.id,fee,tx+":creator")
+      env.DB.prepare("INSERT INTO platform_treasury_ledger(delta,kind,reference) SELECT ?,'market_fee',? WHERE changes()=1").bind(fee,tx+":platform-fee")
     ]);
     if(results.some(r=>!r.meta.changes)) return response({error:"PURCHASE_CONFLICT"},409);
-    return response({ok:true,specimenId:listing.specimen_id,paid:listing.price,sellerReceived:sellerNet,creatorFee:fee,feePercent:5});
+    return response({ok:true,specimenId:listing.specimen_id,paid:listing.price,sellerReceived:sellerNet,platformFee:fee,feePercent:5,creatorFee:fee});
   }
   if(method==="POST"&&path==="/specimens/register"){
     const b=await jsonBody(req),clientKey=String(b?.clientKey||"").slice(0,180),planetId=String(b?.planetId||""),name=String(b?.name||"موجود دیجیتال").slice(0,100),form=String(b?.form||"").slice(0,80),diet=String(b?.diet||"").slice(0,30),dna=String(b?.dna||"").toUpperCase();

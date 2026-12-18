@@ -62,7 +62,7 @@ async function refresh(){
   const marketBox=$("commerceMarketListings");marketBox.textContent="";
   (market.listings||[]).forEach(x=>row(marketBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · فروشنده: "+(x.seller_name||"بازیکن")+(Number(x.seller_vip)===1?" ✦ VIP":"")+" · نسل "+x.generation+" · "+x.price+" توکن","خرید",async()=>{
    if(!confirm("این نمونه با قیمت "+x.price+" توکن خریداری شود؟"))return;
-   try{const result=await client.buyListing(x.id);status("خرید انجام شد؛ "+result.sellerReceived+" توکن به فروشنده و "+result.creatorFee+" توکن (۵٪) به سازنده رسید.");await refresh();}catch(error){if(!routeToWalletIfInsufficient(error))status(error.message);}
+   try{const result=await client.buyListing(x.id);status("خرید انجام شد؛ "+result.sellerReceived+" توکن به فروشنده و "+(result.platformFee??result.creatorFee)+" توکن (۵٪) به خزانهٔ پلتفرم رسید.");await refresh();}catch(error){if(!routeToWalletIfInsufficient(error))status(error.message);}
   }));
   if(!(market.listings||[]).length)marketBox.textContent="فعلاً آگهی فعالی از بازیکنان دیگر وجود ندارد.";
   authView();status("حساب متصل است؛ موجودی و بازار از سرور به‌روزرسانی شدند.");
@@ -113,7 +113,7 @@ $("commerceListSpecimen").addEventListener("click",async()=>{
  try{const id=$("commerceOwnSpecimen").value,price=Number($("commerceSpecimenPrice").value);
   if(!id)throw new Error("ابتدا نمونه‌ها را همگام‌سازی کن.");
   if(!Number.isSafeInteger(price)||price<50)throw new Error("قیمت باید عدد صحیح و حداقل ۵۰ توکن باشد؛ سقف قیمت ندارد.");
-  await client.listSpecimen(id,price);status("آگهی ثبت شد؛ پس از فروش، ۹۵٪ به فروشنده و ۵٪ به سازنده می‌رسد.");await refresh();
+  await client.listSpecimen(id,price);status("آگهی ثبت شد؛ پس از فروش، ۹۵٪ به فروشنده و ۵٪ به خزانهٔ پلتفرم می‌رسد.");await refresh();
  }catch(error){status(error.message);}
 });
 let activeBazaarToken="",activeVipToken="";

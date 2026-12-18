@@ -121,3 +121,8 @@ Set the Worker variable CREATOR_USER_ID to the game creator’s Planet account I
 ## One-time app endpoint configuration (maintainers only)
 
 Players must never be asked to enter a Worker URL. After deploying this Worker, set its HTTPS URL once in the app source at `CONFIGURED_API_BASE` in the root `planet-commerce-client.js`, then build and publish the app update. Leave this value empty until the real deployed URL is known; the app will show a friendly service-not-ready message and keep account actions unavailable. Never ask players to configure Cloudflare, D1, Worker bindings, or server URLs.
+
+
+## کمیسیون بازار بازیکنان (مهاجرت ۰۰۱۳)
+
+کارمزد ۵٪ هر خرید بازار در خزانهٔ داخلی پلتفرم ثبت می‌شود و ۹۵٪ به کیف پول فروشنده می‌رسد. تسویه دیگر به وجود حساب کاربریِ مدیر یا متغیر `CREATOR_USER_ID` وابسته نیست. مانده و دفترکل کارمزد در جدول‌های `platform_treasury` و `platform_treasury_ledger` نگهداری می‌شوند. پیش از استقرار نسخهٔ جدید Worker، مهاجرت `0013_platform_market_treasury.sql` را روی پایگاه D1 تولید اجرا کن.
