@@ -1,12 +1,20 @@
 name = "planet-image-generation-worker"
 main = "index.js"
-compatibility_date = "2026-10-18"
+compatibility_date = "2026-12-17"
 workers_dev = true
 
+[ai]
+binding = "AI"
+
 [vars]
-OPENAI_IMAGE_MODEL = "gpt-image-2.5-flare"
+IMAGE_MODEL = "@cf/black-forest-labs/flux-2-dev"
+IMAGE_STEPS = "25"
+IMAGE_WIDTH = "360"
+IMAGE_HEIGHT = "360"
+IMAGE_GUIDANCE = "4.5"
 ALLOWED_ORIGINS = "https://karafarin12800-del.github.io"
 
-[[r2_buckets]]
-binding = "ORGANISM_IMAGES"
-bucket_name = "planet-organism-images"
+[[d1_databases]]
+binding = "DB"
+database_name = "planet-commerce"
+database_id = "47ad9ed1-e65f-4d1a-80da-782f7d383611"

@@ -24,8 +24,9 @@ android {
         applicationId "com.planet.live"
         minSdk 23
         targetSdk 36
-        versionCode 7
-        versionName "1.0.6"
+        versionCode 11
+        versionName "1.1.0"
+        // Keep this release version aligned with the Cafe Bazaar APK verifier in android-apk.yml.
         buildConfigField "String", "PLANET_GOOGLE_WEB_CLIENT_ID", buildConfigString(googleWebClientId)
         buildConfigField "String", "PLANET_BAZAAR_RSA_PUBLIC_KEY", buildConfigString(bazaarRsaPublicKey)
     }

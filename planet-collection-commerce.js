@@ -27,7 +27,7 @@
     return {version:VERSION,credits:finite(data.credits,250,0,1e9),serial:finite(data.serial,0,0,1e9),
       specimens:Array.isArray(data.specimens)?data.specimens.filter(x=>x&&typeof x.id==="string").slice(-MAX_RECORDS).map(x=>({
         id:cleanText(x.id,180),worldId:cleanText(x.worldId,120),speciesId:finite(x.speciesId,0,0,1e9),
-        name:cleanText(x.name,100)||"موجود دیجیتال",dna:cleanText(x.dna,100000),form:cleanText(x.form,80),
+        name:cleanText(x.name,100)||"موجود دیجیتال",dna:cleanText(x.dna,100000),form:cleanText(x.form,80),diet:cleanText(x.diet,30),
         generation:finite(x.generation,0,0,1e9),fitness:finite(x.fitness,.5,0,1),habitat:cleanText(x.habitat,30),
         bodyLengthCm:finite(x.bodyLengthCm,0,0,6000),special:x.special===true,rarityScore:finite(x.rarityScore,0,0,100),
         originWorldType:x.originWorldType==="earth"?"earth":"alien",marketEligible:x.marketEligible===true,
@@ -45,8 +45,9 @@
     if(!storage||!validWorld(worldId))return false;
     try{storage.setItem(key(worldId),JSON.stringify(normalize(state)));return true;}catch(e){return false;}
   }
+  function isNonCreatureForm(form,diet){return String(diet||"").toLowerCase()==="photosynthetic"||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
   function isMarketEligible(specimen){
-    if(!specimen||specimen.special!==true)return false;
+    if(!specimen||isNonCreatureForm(specimen.form,specimen.diet)||specimen.special!==true)return false;
     const size=finite(specimen.bodyLengthCm,0,0,6000),generation=finite(specimen.generation,0,0,1e9);
     return specimen.originWorldType==="earth"?(generation>=18&&size>=EARTH_MIN_MARKET_SIZE_CM):(generation>=1&&size>ALIEN_MIN_MARKET_SIZE_CM);
   }
@@ -56,6 +57,7 @@
     if(!dna||!/^[ACGT]+$/.test(dna))throw new Error("ژنوم موجود معتبر نیست.");
     const sourceSize=finite(species.bodyLengthCm,species.traits&&species.traits.estimatedBodyLengthCm||((species.traits&&species.traits.estimatedBodyLengthMm||0)/10),0,6000);
     if(sourceSize<=2)throw new Error("موجودات میکروسکوپی و موجودات ۲ سانتی‌متر یا کوچک‌تر وارد کلکسیون نمی‌شوند.");
+    if(isNonCreatureForm(species.form,species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic"))throw new Error("گیاهان و موجودات رشته‌ای در کلکسیون جانوری و بازار موجودات ثبت نمی‌شوند.");
     if(species.special!==true)throw new Error("گونه‌های پایه و مشترک برای همهٔ بازیکنان قابل‌فروش نیستند؛ فقط گونهٔ ویژه پس از تکامل مجاز است.");
     const originWorldType=species.originWorldType==="earth"||worldId==="earth"||worldId==="system-01-p1"?"earth":"alien";
     const requiredSize=originWorldType==="earth"?EARTH_MIN_MARKET_SIZE_CM:ALIEN_MIN_MARKET_SIZE_CM;
@@ -64,7 +66,7 @@
     const serial=++state.serial;
     return {id:"specimen-"+encodeURIComponent(worldId)+"-"+serial,worldId,speciesId:Number(species.id),
       name:cleanText(species.nameFa||species.nameEn||species.name||("گونهٔ "+species.id),100),
-      dna,form:cleanText(species.form||species.habitat||"نامشخص",80),
+      dna,form:cleanText(species.form||species.habitat||"نامشخص",80),diet:cleanText(species.diet||species.traits&&species.traits.photosynthetic&&"photosynthetic",30),
       generation:finite(species.generation,0,0,1e9),fitness:finite(species.fitness,.5,0,1),
       habitat:cleanText(species.habitat,30),bodyLengthCm:sourceSize,
       special:species.special===true,rarityScore:finite(species.rarityScore,0,0,100),
@@ -119,5 +121,5 @@
     return {item,credits:state.credits};
   }
   function listItems(){return SHOP_ITEMS.map(x=>({...x}));}
-  return {VERSION,PREFIX,MAX_RECORDS,EARTH_MIN_MARKET_SIZE_CM,ALIEN_MIN_MARKET_SIZE_CM,SHOP_ITEMS:listItems,emptyState,normalize,key,load,save,acquire,sell,buyCreature,buyItem,specimenValue,isMarketEligible};
+  return {VERSION,PREFIX,MAX_RECORDS,EARTH_MIN_MARKET_SIZE_CM,ALIEN_MIN_MARKET_SIZE_CM,SHOP_ITEMS:listItems,emptyState,normalize,key,load,save,acquire,sell,buyCreature,buyItem,specimenValue,isMarketEligible,isNonCreatureForm};
 });

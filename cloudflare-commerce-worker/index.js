@@ -32,6 +32,7 @@ function response(payload,status=200,extraHeaders={}) {
   for(const [key,value] of Object.entries(extraHeaders||{})) if(value) headers.set(key,value);
   return new Response(JSON.stringify(payload),{status,headers});
 }
+function isNonCreatureForm(form,diet){return String(diet||"").toLowerCase()==="photosynthetic"||/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
 function corsFor(req,env) {
   const origin=req.headers.get("Origin");
   const allowed=String(env.ALLOWED_ORIGINS||"https://appassets.androidplatform.net,https://karafarin12800-del.github.io,https://toonplay.ir,https://www.toonplay.ir")
@@ -74,7 +75,7 @@ const VIP_DAILY_GRANT = 10;
 const WELCOME_GRANT = 120;
 const STARTER_GRANT = 20;
 const GALLERY_ENTRY_GRANT = 10;
-const CREATOR_COMMISSION_RATE = 0.05;
+const PLATFORM_MARKET_FEE_RATE = 0.05;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const PLANET_TYPES=[
 {id:"terrestrial",label:"سنگی",biomes:["دشت","کوهستان","بیابان","جنگل"],radius:[4200,8200],water:[0.05,0.65],temp:[-25,42]},
@@ -150,10 +151,39 @@ async function grantWelcome(db,userId) {
   ]);
   return !!results[0].meta.changes;
 }
+async function proxyPlanetImage(env, path, method, query, body) {
+  if (!env.IMAGE_GENERATOR || !env.PLANET_IMAGE_SERVICE_KEY) return response({error:"IMAGE_SERVICE_NOT_CONFIGURED"},503);
+  const target = new URL("https://planet-image-service.internal" + path);
+  if (query) target.search = query;
+  const headers = new Headers({"X-Planet-Image-Service-Key": String(env.PLANET_IMAGE_SERVICE_KEY)});
+  const init = {method, headers};
+  if (method === "POST") {
+    headers.set("content-type", "application/json");
+    init.body = JSON.stringify(body || {});
+  }
+  const upstream = await env.IMAGE_GENERATOR.fetch(new Request(target.toString(), init));
+  return new Response(upstream.body, {status:upstream.status, headers:upstream.headers});
+}
 async function route(req, env, url) {
   if(!env.DB) return response({error:"DATABASE_NOT_CONFIGURED"},503);
   const path=url.pathname, method=req.method;
   if(method==="GET"&&path==="/health") return response({ok:true,service:"PLANET commerce API",database:!!env.DB,bazaarConfigured:!!(env.BAZAAR_CLIENT_ID&&env.BAZAAR_CLIENT_SECRET&&env.BAZAAR_REFRESH_TOKEN&&env.BAZAAR_PACKAGE_NAME),emailConfigured:!!(env.RESEND_API_KEY&&env.VERIFY_FROM_EMAIL)});
+  if(method==="GET"&&path==="/portraits/planet"){
+    const user=await authenticate(req,env);if(!user)return response({error:"AUTH_REQUIRED"},401);
+    return proxyPlanetImage(env,"/planet-portrait","GET",url.search,"");
+  }
+  if(method==="POST"&&path==="/portraits/generate"){
+    const user=await authenticate(req,env);if(!user)return response({error:"AUTH_REQUIRED"},401);
+    const body=await jsonBody(req);
+    if(!body||typeof body!=="object"||Array.isArray(body))return response({error:"INVALID_IMAGE_REQUEST"},400);
+    const planetId=String(body.planetId||"").trim();
+    if(!planetId||planetId.length>180||typeof body.planetKey!=="string"||!/^[a-f0-9]{64}$/i.test(body.planetKey))return response({error:"INVALID_PLANET_IDENTITY"},400);
+    const legacyPlanetKey=await sha256("planet-portrait-slot-v2|"+planetId);
+    const currentPlanetKey=await sha256("planet-portrait-slot-v3|"+planetId);
+    const submittedPlanetKey=body.planetKey.toLowerCase();
+    if(submittedPlanetKey!==legacyPlanetKey&&submittedPlanetKey!==currentPlanetKey)return response({error:"PLANET_IDENTITY_MISMATCH"},400);
+    return proxyPlanetImage(env,"/generate","POST","",body);
+  }
   if(method==="GET"&&path==="/catalog/planets") return response({version:1,count:100,planets:planets()});
   if(method==="GET"&&path==="/planets/owners"){
     const ids=String(url.searchParams.get("ids")||"").split(",").filter(x=>/^[a-zA-Z0-9_-]{1,80}$/.test(x)).slice(0,100);
@@ -407,15 +437,15 @@ async function route(req, env, url) {
     return response({ok:true,tokenAmount:VIP_DAILY_GRANT,balance:wallet?.balance||0});
   }
   if(method==="GET"&&path==="/market/listings"){
-    const rows=await env.DB.prepare("SELECT l.id,l.specimen_id,l.price,l.created_at,s.name,s.form,s.generation,s.fitness,s.planet_id,s.body_length_cm,s.rarity_score,u.display_name AS seller_name,CASE WHEN v.expires_at>datetime('now') THEN 1 ELSE 0 END AS seller_vip FROM listings l JOIN specimens s ON s.id=l.specimen_id JOIN users u ON u.id=l.seller_id LEFT JOIN vip_entitlements v ON v.user_id=l.seller_id WHERE l.status='active' AND s.market_eligible=1 AND l.seller_id<>? ORDER BY CASE WHEN v.expires_at>datetime('now') THEN 0 ELSE 1 END,l.created_at DESC LIMIT 100").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT l.id,l.specimen_id,l.price,l.created_at,s.name,s.form,s.generation,s.fitness,s.planet_id,s.body_length_cm,s.rarity_score,u.display_name AS seller_name,CASE WHEN v.expires_at>datetime('now') THEN 1 ELSE 0 END AS seller_vip FROM listings l JOIN specimens s ON s.id=l.specimen_id JOIN users u ON u.id=l.seller_id LEFT JOIN vip_entitlements v ON v.user_id=l.seller_id WHERE l.status='active' AND s.market_eligible=1 AND lower(s.form) NOT LIKE '%plant%' AND lower(s.form) NOT LIKE '%tree%' AND lower(s.form) NOT LIKE '%flora%' AND lower(s.form) NOT LIKE '%photosynth%' AND lower(s.form) NOT LIKE '%fung%' AND lower(s.form) NOT LIKE '%mycel%' AND lower(s.form) NOT LIKE '%hypha%' AND lower(s.form) NOT LIKE '%filament%' AND lower(s.form) NOT LIKE '%colony%' AND l.seller_id<>? ORDER BY CASE WHEN v.expires_at>datetime('now') THEN 0 ELSE 1 END,l.created_at DESC LIMIT 100").bind(user.id).all();
     return response({listings:rows.results||[]});
   }
   if(method==="POST"&&path==="/market/list"){
     const b=await jsonBody(req),specimenId=String(b?.specimenId||""),price=Number(b?.price);
     if(!specimenId||!Number.isSafeInteger(price)||price<50) return response({error:"INVALID_LISTING"},400);
-    const owned=await env.DB.prepare("SELECT id,market_eligible FROM specimens WHERE id=? AND owner_id=? AND status='owned'").bind(specimenId,user.id).first();
+    const owned=await env.DB.prepare("SELECT id,market_eligible,form FROM specimens WHERE id=? AND owner_id=? AND status='owned'").bind(specimenId,user.id).first();
     if(!owned) return response({error:"SPECIMEN_NOT_OWNED"},404);
-    if(Number(owned.market_eligible)!==1) return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},403);
+    if(isNonCreatureForm(owned.form)||Number(owned.market_eligible)!==1) return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},403);
     const id=crypto.randomUUID();
     const result=await env.DB.batch([
       env.DB.prepare("UPDATE specimens SET status='listed' WHERE id=? AND owner_id=? AND status='owned'").bind(specimenId,user.id),
@@ -437,30 +467,25 @@ async function route(req, env, url) {
   }
   if(method==="POST"&&path==="/market/buy"){
     const b=await jsonBody(req),listingId=String(b?.listingId||"");
-    const listing=await env.DB.prepare("SELECT l.id,l.specimen_id,l.seller_id,l.price FROM listings l JOIN specimens s ON s.id=l.specimen_id WHERE l.id=? AND l.status='active' AND l.price>=50 AND s.market_eligible=1").bind(listingId).first();
+    const listing=await env.DB.prepare("SELECT l.id,l.specimen_id,l.seller_id,l.price FROM listings l JOIN specimens s ON s.id=l.specimen_id WHERE l.id=? AND l.status='active' AND l.price>=50 AND s.market_eligible=1 AND lower(s.form) NOT LIKE '%plant%' AND lower(s.form) NOT LIKE '%tree%' AND lower(s.form) NOT LIKE '%flora%' AND lower(s.form) NOT LIKE '%photosynth%' AND lower(s.form) NOT LIKE '%fung%' AND lower(s.form) NOT LIKE '%mycel%' AND lower(s.form) NOT LIKE '%hypha%' AND lower(s.form) NOT LIKE '%filament%' AND lower(s.form) NOT LIKE '%colony%'").bind(listingId).first();
     if(!listing||listing.seller_id===user.id) return response({error:"LISTING_UNAVAILABLE"},404);
-    if(!env.CREATOR_USER_ID) return response({error:"CREATOR_ACCOUNT_NOT_CONFIGURED"},503);
-    const creator=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(String(env.CREATOR_USER_ID)).first();
-    const creatorWallet=creator?await env.DB.prepare("SELECT user_id FROM wallets WHERE user_id=?").bind(creator.id).first():null;
-    if(!creator||!creatorWallet) return response({error:"CREATOR_ACCOUNT_NOT_CONFIGURED"},503);
-    const balance=await env.DB.prepare("SELECT balance FROM wallets WHERE user_id=?").bind(user.id).first();
-    if((balance?.balance||0)<listing.price) return response({error:"INSUFFICIENT_TOKENS"},402);
-    const fee=Math.round(listing.price*CREATOR_COMMISSION_RATE),sellerNet=listing.price-fee,tx=crypto.randomUUID();
+    const fee=Math.round(listing.price*PLATFORM_MARKET_FEE_RATE),sellerNet=listing.price-fee,tx=crypto.randomUUID();
     const results=await env.DB.batch([
-      env.DB.prepare("UPDATE listings SET status='sold',buyer_id=?,sold_at=datetime('now') WHERE id=? AND status='active' AND price>=50 AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND balance>=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM specimens WHERE id=? AND owner_id=? AND status='listed')").bind(user.id,listingId,user.id,listing.price,listing.seller_id,creator.id,listing.specimen_id,listing.seller_id),
+      env.DB.prepare("UPDATE listings SET status='sold',buyer_id=?,sold_at=datetime('now') WHERE id=? AND status='active' AND price>=50 AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND balance>=?) AND EXISTS(SELECT 1 FROM wallets WHERE user_id=?) AND EXISTS(SELECT 1 FROM platform_treasury WHERE id=1) AND EXISTS(SELECT 1 FROM specimens WHERE id=? AND owner_id=? AND status='listed')").bind(user.id,listingId,user.id,listing.price,listing.seller_id,listing.specimen_id,listing.seller_id),
       env.DB.prepare("UPDATE wallets SET balance=balance-? WHERE user_id=? AND balance>=? AND changes()=1").bind(listing.price,user.id,listing.price),
       env.DB.prepare("UPDATE wallets SET balance=balance+? WHERE user_id=? AND changes()=1").bind(sellerNet,listing.seller_id),
-      env.DB.prepare("UPDATE wallets SET balance=balance+? WHERE user_id=? AND changes()=1").bind(fee,creator.id),
       env.DB.prepare("UPDATE specimens SET owner_id=?,status='owned' WHERE id=? AND owner_id=? AND status='listed' AND changes()=1").bind(user.id,listing.specimen_id,listing.seller_id),
+      env.DB.prepare("UPDATE platform_treasury SET balance=balance+?,updated_at=datetime('now') WHERE id=1 AND changes()=1").bind(fee),
       env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_buy',? WHERE changes()=1").bind(user.id,-listing.price,tx+":buyer"),
       env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_sale',? WHERE changes()=1").bind(listing.seller_id,sellerNet,tx+":seller"),
-      env.DB.prepare("INSERT INTO wallet_ledger(user_id,delta,kind,reference) SELECT ?,?,'market_creator_fee',? WHERE changes()=1").bind(creator.id,fee,tx+":creator")
+      env.DB.prepare("INSERT INTO platform_treasury_ledger(delta,kind,reference) SELECT ?,'market_fee',? WHERE changes()=1").bind(fee,tx+":platform-fee")
     ]);
     if(results.some(r=>!r.meta.changes)) return response({error:"PURCHASE_CONFLICT"},409);
-    return response({ok:true,specimenId:listing.specimen_id,paid:listing.price,sellerReceived:sellerNet,creatorFee:fee,feePercent:5});
+    return response({ok:true,specimenId:listing.specimen_id,paid:listing.price,sellerReceived:sellerNet,platformFee:fee,feePercent:5,creatorFee:fee});
   }
   if(method==="POST"&&path==="/specimens/register"){
-    const b=await jsonBody(req),clientKey=String(b?.clientKey||"").slice(0,180),planetId=String(b?.planetId||""),name=String(b?.name||"موجود دیجیتال").slice(0,100),form=String(b?.form||"").slice(0,80),dna=String(b?.dna||"").toUpperCase();
+    const b=await jsonBody(req),clientKey=String(b?.clientKey||"").slice(0,180),planetId=String(b?.planetId||""),name=String(b?.name||"موجود دیجیتال").slice(0,100),form=String(b?.form||"").slice(0,80),diet=String(b?.diet||"").slice(0,30),dna=String(b?.dna||"").toUpperCase();
+    if(isNonCreatureForm(form,diet))return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);
     const bodyLengthCm=clamp(Number(b?.bodyLengthCm)||0,0,6000),generation=clamp(Number(b?.generation)||0,0,1e9),special=b?.special===true,originWorldType=(planetId==="earth"||planetId==="system-01-p1")?"earth":"alien",rarityScore=clamp(Number(b?.rarityScore)||0,0,100);
     const marketEligible=special&&(originWorldType==="earth"?(generation>=18&&bodyLengthCm>=45):(generation>=1&&bodyLengthCm>5));
     if(!marketEligible) return response({error:"SPECIMEN_NOT_MARKET_ELIGIBLE"},400);

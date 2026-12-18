@@ -11,7 +11,6 @@ on:
       - 'sw.js'
       - 'genome-evidence.html'
       - 'evolution-engine.js'
-      - 'procedural-organism-3d.js'
       - 'planet-organism-morphology.js'
       - 'planet-image-generation.js'
       - 'services/image-generation-worker/**'
@@ -37,7 +36,7 @@ on:
       - 'gradle.properties'
       - '.github/workflows/android-apk.yml'
   pull_request:
-    branches: [main]
+    branches: [main, planet-vip-commerce]
     paths:
       - 'genome-evidence.html'
       - 'index.html'
@@ -45,7 +44,6 @@ on:
       - 'cosmology-lab.html'
       - 'cosmology-observations.js'
       - 'evolution-engine.js'
-      - 'procedural-organism-3d.js'
       - 'planet-organism-morphology.js'
       - 'planet-image-generation.js'
       - 'services/image-generation-worker/**'
@@ -103,7 +101,7 @@ jobs:
       - name: Bundle the current web simulation into the Android app
         run: |
           mkdir -p app/src/main/assets
-          cp index.html planet-localization.js evolution-engine.js procedural-organism-3d.js planet-organism-morphology.js planet-image-generation.js offline-ai.js offline-evolution.js planet-autonomous-evolution.js planet-galaxy-engine.js planet-world-state.js planet-collection-commerce.js planet-commerce-client.js planet-commerce-ui.js planet-galaxy-viewer.js planet-genome-game.js manifest.webmanifest sw.js icon.svg privacy.html app/src/main/assets/
+          cp index.html planet-localization.js evolution-engine.js planet-organism-morphology.js planet-image-generation.js offline-ai.js offline-evolution.js planet-autonomous-evolution.js planet-galaxy-engine.js planet-world-state.js planet-collection-commerce.js planet-commerce-client.js planet-commerce-ui.js planet-galaxy-viewer.js planet-genome-game.js manifest.webmanifest sw.js icon.svg privacy.html app/src/main/assets/
           cp genome-evidence.html app/src/main/assets/
           cp cosmology-lab.html cosmology-observations.js app/src/main/assets/
 
@@ -123,7 +121,7 @@ jobs:
         run: |
           node --check planet-autonomous-evolution.js
           node tests/planet-autonomous-evolution.test.cjs
-          node tests/planet-three-world-organism.test.cjs
+          node tests/planet-three-world-evolution.test.cjs
           node --check planet-genome-game.js
           node --check planet-galaxy-viewer.js
           node --check planet-image-generation.js
@@ -219,13 +217,11 @@ jobs:
           node tests/genome-evidence.test.cjs
           node tests/ui-regression.test.cjs
 
-      - name: Validate genome-to-organism evolution engine
+      - name: Validate genome evolution engine
         run: |
           node --check evolution-engine.js
           node tests/evolution-engine.test.cjs
-          node --check procedural-organism-3d.js
-          npm install --no-save --no-package-lock gltf-validator
-          node tests/procedural-organism-3d.test.cjs
+          node --check
 
       - name: Validate genome-driven AI image generation pipeline
         run: |
@@ -348,7 +344,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           BADGING="$("$AAPT" dump badging "$APK")"
-          EXPECTED_PACKAGE="package: name='com.planet.live' versionCode='7' versionName='1.0.6'"
+          EXPECTED_PACKAGE="package: name='com.planet.live' versionCode='11' versionName='1.1.0'"
           if ! grep -Fq "$EXPECTED_PACKAGE" <<< "$BADGING"; then
             echo "::error::APK package/version does not match the expected Cafe Bazaar update."
             printf '%s\n' "$BADGING" | grep "^package:" || true
@@ -365,7 +361,7 @@ jobs:
             exit 1
           fi
 
-          echo "Verified com.planet.live 1.0.6 (versionCode 7) with the Cafe Bazaar installation certificate."
+          echo "Verified com.planet.live 1.1.0 (versionCode 11) with the Cafe Bazaar installation certificate."
 
       - name: Upload downloadable Android files
         uses: actions/upload-artifact@v4

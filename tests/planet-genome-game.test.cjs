@@ -4,6 +4,7 @@ const Genome=require("../evolution-engine.js");
 global.PlanetEvolutionModel=Genome;
 const Life=require("../planet-autonomous-evolution.js");
 global.PlanetAutonomousEvolution=Life;
+global.PlanetOrganismMorphology=require("../planet-organism-morphology.js");
 const Game=require("../planet-genome-game.js");
 const planet={id:"system-04-p2",name:"آوید",type:"terrestrial",meanTemperatureC:22,waterCoverage:.55,gravity:1.1,atmosphere:"nitrogen-rich"};
 const earth=Life.createEarthGenomePool(20261109);
@@ -20,13 +21,16 @@ assert.equal(worldA.species.length,2,"an off-world biosphere starts with two fou
 assert.notEqual(worldA.rng,worldB.rng,"different account+planet seeds produce different ecosystems");
 Game.advance(worldA,240);
 assert.ok(worldA.species.length>2&&worldA.species.length<=24,"off-world ecosystem can produce additional distinct species");
-const parents=worldA.species.slice(0,2),child=Game.breed(worldA,parents[0],parents[1]);
+const parents=worldA.species.slice(0,2);
+parents.forEach(parent=>{parent.traits.appearance=Object.assign({},parent.traits.appearance,{limbCount:6,segmentCount:8,wingSpan:.15,tailLength:.2,armorCoverage:.2,hornLength:.1});parent.form="insectoid";});
+const child=Game.breed(worldA,parents[0],parents[1]);
 assert.ok(Game.validDNA(child.dna));
 assert.equal(child.generation,Math.max(parents[0].generation,parents[1].generation)+1);
 assert.ok(child.bodyLengthCm>=6&&child.bodyLengthCm<=Game.MAX_SIZE_CM);
-assert.equal(child.form,"hybrid-mammal");
-assert.equal(child.traits.appearance.limbCount,4);
-assert.ok(child.traits.appearance.handSize>0&&child.traits.appearance.footSize>0,"every hybrid has visible hands and feet");
+assert.equal(child.form,"digital-segmented-arthropod","offspring keep the inherited segmented arthropod body plan instead of becoming generic mammals");
+assert.equal(child.traits.appearance.limbCount,6,"offspring inherit the parental limb count");
+assert.equal(child.traits.appearance.segmentCount,8,"offspring inherit the parental segment plan");
+assert.throws(()=>Game.breed(worldA,Object.assign({},parents[0],{form:"flora"}),parents[1]),/گیاهی|رشته‌ای/,"botanical organisms cannot be selected as game breeding parents");
 assert.ok(child.special&&child.marketEligible,"bred hybrids can enter the album while common species cannot");
 for(const key of ["motility","sensing","protection","replication","thermalTolerance","learning","cooperation","cognition"]){const best=Math.max(Number(parents[0].traits[key])||0,Number(parents[1].traits[key])||0);assert.ok(child.traits[key]>=best,"hybrid inherits the stronger parental capability: "+key);}
 assert.ok(child.replacedSpeciesId!=null,"breeding at capacity replaces the weakest non-parent lineage");

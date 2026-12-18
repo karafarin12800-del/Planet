@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const client=window.PlanetCommerceClient;
 function status(value){const el=$("commerceStatus");if(el)el.textContent=String(value||"");}
+function isAnimalForm(form){return !/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(form||""));}
 function insufficientTokens(error){return /INSUFFICIENT_TOKENS|توکن کافی|اعتبار کافی/i.test(String(error&&error.message||error||""));}
 function routeToWalletIfInsufficient(error){
  if(!insufficientTokens(error))return false;
@@ -53,7 +54,7 @@ async function refresh(){
    });
    if(ownedIds.has(planet.id))catalogBox.lastElementChild.querySelector("button").disabled=true;
   });
-  const specimens=collection.specimens||[],own=specimens.filter(x=>x.status==="owned"),eligibleOwn=own.filter(x=>Number(x.market_eligible)===1),myBox=$("commerceMySpecimens");myBox.textContent="";fillOwnSelect(eligibleOwn);
+  const specimens=collection.specimens||[],own=specimens.filter(x=>x.status==="owned"&&isAnimalForm(x.form)),eligibleOwn=own.filter(x=>Number(x.market_eligible)===1),myBox=$("commerceMySpecimens");myBox.textContent="";fillOwnSelect(eligibleOwn);
   own.forEach(x=>row(myBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · نسل "+Number(x.generation||0)+(Number(x.market_eligible)===1?" · آمادهٔ فروش":" · نگهداری در آلبوم"),Number(x.market_eligible)===1?"انتخاب برای فروش":"در آلبوم",()=>{if(Number(x.market_eligible)===1){$("commerceOwnSpecimen").value=String(x.id);$("commerceSpecimenPrice").focus();}}));
   specimens.filter(x=>x.status==="listed").forEach(x=>row(myBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · آگهی فعال","لغو آگهی",async()=>{
    try{await client.cancelListing(x.listing_id);status("آگهی لغو شد و نمونه به کلکسیون برگشت.");await refresh();}catch(error){status(error.message);}
@@ -61,7 +62,7 @@ async function refresh(){
   const marketBox=$("commerceMarketListings");marketBox.textContent="";
   (market.listings||[]).forEach(x=>row(marketBox,x.name,x.form+" · "+Number(x.body_length_cm||0)+" cm · فروشنده: "+(x.seller_name||"بازیکن")+(Number(x.seller_vip)===1?" ✦ VIP":"")+" · نسل "+x.generation+" · "+x.price+" توکن","خرید",async()=>{
    if(!confirm("این نمونه با قیمت "+x.price+" توکن خریداری شود؟"))return;
-   try{const result=await client.buyListing(x.id);status("خرید انجام شد؛ "+result.sellerReceived+" توکن به فروشنده و "+result.creatorFee+" توکن (۵٪) به سازنده رسید.");await refresh();}catch(error){if(!routeToWalletIfInsufficient(error))status(error.message);}
+   try{const result=await client.buyListing(x.id);status("خرید انجام شد؛ "+result.sellerReceived+" توکن به فروشنده و "+(result.platformFee??result.creatorFee)+" توکن (۵٪) به خزانهٔ پلتفرم رسید.");await refresh();}catch(error){if(!routeToWalletIfInsufficient(error))status(error.message);}
   }));
   if(!(market.listings||[]).length)marketBox.textContent="فعلاً آگهی فعالی از بازیکنان دیگر وجود ندارد.";
   authView();status("حساب متصل است؛ موجودی و بازار از سرور به‌روزرسانی شدند.");
@@ -70,12 +71,14 @@ async function refresh(){
 async function syncSpecimens(){
  try{
   const context=window.PlanetCommerceContext;if(!context)throw new Error("اتصال کلکسیون محلی آماده نیست.");
-  const state=context.getCollection();let count=0;
+  const state=context.getCollection();let count=0,skipped=0;
   let rewardTokens=0;
-  for(const specimen of state.specimens){if(specimen.source==="online")continue;
-   const result=await client.registerSpecimen({clientKey:specimen.id,planetId:specimen.worldId||context.getWorldId(),name:specimen.name,form:specimen.form,dna:specimen.dna,generation:specimen.generation,fitness:specimen.fitness,bodyLengthCm:specimen.bodyLengthCm,special:specimen.special,rarityScore:specimen.rarityScore,originWorldType:specimen.originWorldType});count++;rewardTokens+=Number(result.rewardTokens||0);
+  for(const specimen of state.specimens){
+   if(specimen.source==="online")continue;
+   if(/plant|tree|flora|photosynth|botanical|fung|mycel|hypha|filament|colony/i.test(String(specimen.form||""))){skipped++;continue;}
+   const result=await client.registerSpecimen({clientKey:specimen.id,planetId:specimen.worldId||context.getWorldId(),name:specimen.name,form:specimen.form,diet:specimen.diet,dna:specimen.dna,generation:specimen.generation,fitness:specimen.fitness,bodyLengthCm:specimen.bodyLengthCm,special:specimen.special,rarityScore:specimen.rarityScore,originWorldType:specimen.originWorldType});count++;rewardTokens+=Number(result.rewardTokens||0);
   }
-  await refresh();status(count+" نمونه همگام شد؛ "+rewardTokens+" توکن پاداش ورود اولیه به کلکسیون دریافت شد. برای هر موجود فقط یک‌بار.");
+  await refresh();status(count+" نمونه همگام شد؛ "+skipped+" نمونهٔ گیاهی/رشته‌ای عمداً به کلکسیون جانوری منتقل نشد. پاداش ورود اولیه: "+rewardTokens+" توکن.");
  }catch(error){status(error.message);}
 }
 $("commerceRegister").addEventListener("click",async()=>{
@@ -110,7 +113,7 @@ $("commerceListSpecimen").addEventListener("click",async()=>{
  try{const id=$("commerceOwnSpecimen").value,price=Number($("commerceSpecimenPrice").value);
   if(!id)throw new Error("ابتدا نمونه‌ها را همگام‌سازی کن.");
   if(!Number.isSafeInteger(price)||price<50)throw new Error("قیمت باید عدد صحیح و حداقل ۵۰ توکن باشد؛ سقف قیمت ندارد.");
-  await client.listSpecimen(id,price);status("آگهی ثبت شد؛ پس از فروش، ۹۵٪ به فروشنده و ۵٪ به سازنده می‌رسد.");await refresh();
+  await client.listSpecimen(id,price);status("آگهی ثبت شد؛ پس از فروش، ۹۵٪ به فروشنده و ۵٪ به خزانهٔ پلتفرم می‌رسد.");await refresh();
  }catch(error){status(error.message);}
 });
 let activeBazaarToken="",activeVipToken="";
