@@ -233,6 +233,17 @@
         selected:Array.from(s.selected),started:s.started,completed:s.completed,elapsedSeconds:s.elapsedSeconds,simulatedYears:s.simulatedYears,
         speed:s.speed,lastWall:Date.now(),specimens:s.specimens||[]}));}catch(e){}
     }
+    // Never run thousands of evolutionary years in one WebView task: yield between small batches.
+    async function advanceGenomeInSlices(state,years){
+      let remaining=Math.min(10000,Math.max(0,Math.floor(Number(years)||0))),advanced=0;
+      while(remaining>0){
+        const batch=Math.min(25,remaining);
+        win.PlanetGenomeGame.advance(state,batch);
+        remaining-=batch;advanced+=batch;
+        if(remaining>0)await new Promise(resolve=>win.setTimeout(resolve,0));
+      }
+      return advanced;
+    }
     async function ensureGenomeSession(p){
       const c=win.PlanetCommerceClient,g=win.PlanetGenomeGame;
       if(!g)throw new Error("موتور بازی ژنوم بارگذاری نشده است.");
@@ -258,13 +269,17 @@
       const s={planet:p,seed:seedInfo.seed,daily,dailyDay,storageKey,accountId:String(playerProfile&&playerProfile.id||"local"),
         selected:new Set(previousSelection.length>=2?previousSelection:daily.slice(0,2).map(x=>x.id)),state:saved&&saved.state?g.restore(saved.state):null,
         started:!!(saved&&saved.started),completed:!!(saved&&saved.completed),elapsedSeconds:Number(saved&&saved.elapsedSeconds)||0,
-        simulatedYears:Number(saved&&saved.simulatedYears)||0,speed:Math.max(1,Math.min(100,Number(saved&&saved.speed)||1)),
-        lastWall:Date.now(),specimens:signed?(collection.specimens||[]):(saved&&saved.specimens||[])};
+        simulatedYears:Math.min(10000,Math.max(0,Number(saved&&saved.simulatedYears)||0)),speed:Math.max(1,Math.min(100,Number(saved&&saved.speed)||1)),
+        lastWall:Date.now(),specimens:signed?(collection.specimens||[]):(saved&&saved.specimens||[]),advancing:false};
       if(s.started&&!s.completed&&saved&&saved.lastWall){
         s.elapsedSeconds=Math.min(180,s.elapsedSeconds+Math.max(0,(Date.now()-Number(saved.lastWall))/1000));
-        const target=Math.floor(s.elapsedSeconds*s.speed*4);
-        if(s.state&&target>s.simulatedYears){g.advance(s.state,target-s.simulatedYears);s.simulatedYears=target;}
-        if(s.elapsedSeconds>=180)s.completed=true;
+        const target=Math.min(10000,Math.floor(s.elapsedSeconds*s.speed*4));
+        if(s.state&&target>s.simulatedYears){
+          s.advancing=true;
+          try{s.simulatedYears+=await advanceGenomeInSlices(s.state,target-s.simulatedYears);}
+          finally{s.advancing=false;}
+        }
+        if(s.elapsedSeconds>=180&&s.simulatedYears>=target)s.completed=true;
       }
       genomeSessions.set(key,s);saveGenomeSession(s);
       if(s.completed)submitGenomeScore(s);
@@ -432,16 +447,23 @@
         for(const s of genomeSessions.values()){
           if(!s.started||s.completed||!s.state||String(s.accountId)!==String(playerProfile&&playerProfile.id||"local"))continue;
           const now=Date.now(),delta=Math.max(0,(now-s.lastWall)/1000);s.lastWall=now;s.elapsedSeconds=Math.min(180,s.elapsedSeconds+delta);
-          const target=Math.floor(s.elapsedSeconds*s.speed*4);
-          if(target>s.simulatedYears){win.PlanetGenomeGame.advance(s.state,target-s.simulatedYears);s.simulatedYears=target;}
-          if(s.elapsedSeconds>=180)s.completed=true;
+          const target=Math.min(10000,Math.floor(s.elapsedSeconds*s.speed*4));
+          if(target>s.simulatedYears&&!s.advancing){
+            const pending=target-s.simulatedYears;s.advancing=true;
+            advanceGenomeInSlices(s.state,pending).then(advanced=>{
+              s.simulatedYears=Math.min(10000,s.simulatedYears+advanced);s.advancing=false;saveGenomeSession(s);
+            }).catch(error=>{
+              s.advancing=false;showNotice("تکامل موقتاً متوقف شد: "+String(error&&error.message||error));
+            });
+          }
+          if(s.elapsedSeconds>=180&&!s.advancing&&s.simulatedYears>=target)s.completed=true;
           if(s.completed&&!s.scoreSubmitted){s.scoreSubmitted=true;submitGenomeScore(s);}
-          saveGenomeSession(s);
+          if(!s.advancing)saveGenomeSession(s);
           const selected=findPlanet(selectedPlanetId),matches=selected&&selected.planet.commercePlanetId===s.planet.commercePlanetId;
           if(matches){
             const st=$("pgGenomeStatus"),pr=$("pgGenomeProgress"),stats=$("pgGenomeStats");
             if(pr)pr.style.width=Math.min(100,s.elapsedSeconds/180*100)+"%";
-            if(st)st.textContent=s.completed?"تکامل کامل شد؛ موجودات تازه آماده‌اند.":"در حال تکامل · "+Math.ceil(180-s.elapsedSeconds).toLocaleString("fa-IR")+" ثانیه باقی‌مانده";
+            if(st)st.textContent=s.completed?"تکامل کامل شد؛ موجودات تازه آماده‌اند.":(s.elapsedSeconds>=180?"در حال نهایی‌سازی تکامل…":"در حال تکامل · "+Math.ceil(180-s.elapsedSeconds).toLocaleString("fa-IR")+" ثانیه باقی‌مانده");
             if(stats)stats.textContent=s.simulatedYears.toLocaleString("fa-IR")+" سال مدل · "+s.state.species.filter(x=>isPlayableCreature(x)).length.toLocaleString("fa-IR")+" موجود قابل‌بازی";
             if(s.completed&&!s.completionRendered){s.completionRendered=true;renderGenomePanel(s);}
           }
