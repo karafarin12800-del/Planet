@@ -344,7 +344,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           BADGING="$("$AAPT" dump badging "$APK")"
-          EXPECTED_PACKAGE="package: name='com.planet.live' versionCode='9' versionName='1.0.8'"
+          EXPECTED_PACKAGE="package: name='com.planet.live' versionCode='10' versionName='1.0.9'"
           if ! grep -Fq "$EXPECTED_PACKAGE" <<< "$BADGING"; then
             echo "::error::APK package/version does not match the expected Cafe Bazaar update."
             printf '%s\n' "$BADGING" | grep "^package:" || true
@@ -361,7 +361,7 @@ jobs:
             exit 1
           fi
 
-          echo "Verified com.planet.live 1.0.8 (versionCode 9) with the Cafe Bazaar installation certificate."
+          echo "Verified com.planet.live 1.0.9 (versionCode 10) with the Cafe Bazaar installation certificate."
 
       - name: Upload downloadable Android files
         uses: actions/upload-artifact@v4
